@@ -27,7 +27,9 @@ VALUES (
 )
 ON CONFLICT (id) DO UPDATE SET
   public = false,
-  file_size_limit = 26214400;
+  file_size_limit = 26214400,
+  -- [L-02] Đảm bảo cập nhật allowed_mime_types chuẩn xác khi bucket đã tồn tại
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 -- 2. Storage Object RLS Policies
 -- Cấu trúc đường dẫn: (storage.foldername(name))[1] là user_id (UUID)

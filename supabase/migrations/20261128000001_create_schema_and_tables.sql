@@ -1,6 +1,7 @@
 -- ====================================================================
 -- OT LEARNING TRACKER: INITIAL DATABASE SCHEMA & ROW LEVEL SECURITY
 -- Khớp chính xác 10 bảng theo docs/DATA_MODEL.md
+-- Tích hợp bảo vệ đa người dùng: Composite Foreign Keys & RLS 100%
 -- ====================================================================
 
 -- 1. Hàm cập nhật trường updated_at tự động (với search_path an toàn)
@@ -15,6 +16,9 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+-- [L-01] Thu hồi quyền thực thi từ PUBLIC để tránh gọi trực tiếp qua RPC
+REVOKE EXECUTE ON FUNCTION public.handle_updated_at() FROM PUBLIC;
 
 -- 2. profiles (Gắn với auth.users)
 CREATE TABLE IF NOT EXISTS public.profiles (
@@ -49,6 +53,9 @@ BEGIN
 END;
 $$;
 
+-- [L-01] Thu hồi quyền thực thi từ PUBLIC
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC;
+
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
@@ -65,7 +72,9 @@ CREATE TABLE IF NOT EXISTS public.roadmaps (
   target_end_date DATE,
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  -- [H-01] Ràng buộc Unique phục vụ tham chiếu Composite Foreign Key cùng chủ sở hữu
+  CONSTRAINT uq_roadmaps_id_user_id UNIQUE (id, user_id)
 );
 
 CREATE TRIGGER on_roadmaps_updated
@@ -77,7 +86,7 @@ CREATE TRIGGER on_roadmaps_updated
 CREATE TABLE IF NOT EXISTS public.phases (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  roadmap_id UUID NOT NULL REFERENCES public.roadmaps(id) ON DELETE CASCADE,
+  roadmap_id UUID NOT NULL,
   title TEXT NOT NULL,
   phase_order INTEGER NOT NULL DEFAULT 1,
   description TEXT,
@@ -85,7 +94,10 @@ CREATE TABLE IF NOT EXISTS public.phases (
   end_month INTEGER,
   status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'in_progress', 'completed', 'verified')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  -- [H-01] Khóa ngoại phức hợp: Ngăn tuyệt đối Phase tham chiếu sang Roadmap của User khác
+  CONSTRAINT fk_phases_roadmap FOREIGN KEY (roadmap_id, user_id) REFERENCES public.roadmaps(id, user_id) ON DELETE CASCADE,
+  CONSTRAINT uq_phases_id_user_id UNIQUE (id, user_id)
 );
 
 CREATE TRIGGER on_phases_updated
@@ -97,7 +109,7 @@ CREATE TRIGGER on_phases_updated
 CREATE TABLE IF NOT EXISTS public.weeks (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  phase_id UUID NOT NULL REFERENCES public.phases(id) ON DELETE CASCADE,
+  phase_id UUID NOT NULL,
   week_number INTEGER NOT NULL,
   title TEXT NOT NULL,
   objectives TEXT,
@@ -106,7 +118,10 @@ CREATE TABLE IF NOT EXISTS public.weeks (
   end_date DATE,
   status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'in_progress', 'completed', 'verified')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  -- [H-01] Khóa ngoại phức hợp: Week chỉ được gắn vào Phase của chính User đó
+  CONSTRAINT fk_weeks_phase FOREIGN KEY (phase_id, user_id) REFERENCES public.phases(id, user_id) ON DELETE CASCADE,
+  CONSTRAINT uq_weeks_id_user_id UNIQUE (id, user_id)
 );
 
 CREATE TRIGGER on_weeks_updated
@@ -118,13 +133,16 @@ CREATE TRIGGER on_weeks_updated
 CREATE TABLE IF NOT EXISTS public.learning_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  week_id UUID NOT NULL REFERENCES public.weeks(id) ON DELETE CASCADE,
+  week_id UUID NOT NULL,
   title TEXT NOT NULL,
   content_markdown TEXT,
   estimated_minutes INTEGER NOT NULL DEFAULT 0 CHECK (estimated_minutes >= 0),
   status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'in_progress', 'completed', 'verified')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  -- [H-01] Khóa ngoại phức hợp: Learning item chỉ thuộc về Week của chính mình
+  CONSTRAINT fk_learning_items_week FOREIGN KEY (week_id, user_id) REFERENCES public.weeks(id, user_id) ON DELETE CASCADE,
+  CONSTRAINT uq_learning_items_id_user_id UNIQUE (id, user_id)
 );
 
 CREATE TRIGGER on_learning_items_updated
@@ -136,9 +154,9 @@ CREATE TRIGGER on_learning_items_updated
 CREATE TABLE IF NOT EXISTS public.study_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  learning_item_id UUID REFERENCES public.learning_items(id) ON DELETE SET NULL,
-  phase_id UUID REFERENCES public.phases(id) ON DELETE SET NULL,
-  week_id UUID REFERENCES public.weeks(id) ON DELETE SET NULL,
+  learning_item_id UUID,
+  phase_id UUID,
+  week_id UUID,
   title TEXT NOT NULL,
   studied_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
   duration_minutes INTEGER NOT NULL DEFAULT 0 CHECK (duration_minutes >= 0),
@@ -147,7 +165,12 @@ CREATE TABLE IF NOT EXISTS public.study_sessions (
   next_action TEXT,
   evidence_level INTEGER NOT NULL DEFAULT 0 CHECK (evidence_level >= 0 AND evidence_level <= 4),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  -- [H-01] Khóa ngoại phức hợp cho các liên kết tùy chọn (nullable)
+  CONSTRAINT fk_study_sessions_learning_item FOREIGN KEY (learning_item_id, user_id) REFERENCES public.learning_items(id, user_id) ON DELETE SET NULL,
+  CONSTRAINT fk_study_sessions_phase FOREIGN KEY (phase_id, user_id) REFERENCES public.phases(id, user_id) ON DELETE SET NULL,
+  CONSTRAINT fk_study_sessions_week FOREIGN KEY (week_id, user_id) REFERENCES public.weeks(id, user_id) ON DELETE SET NULL,
+  CONSTRAINT uq_study_sessions_id_user_id UNIQUE (id, user_id)
 );
 
 CREATE TRIGGER on_study_sessions_updated
@@ -159,8 +182,8 @@ CREATE TRIGGER on_study_sessions_updated
 CREATE TABLE IF NOT EXISTS public.labs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  phase_id UUID REFERENCES public.phases(id) ON DELETE SET NULL,
-  week_id UUID REFERENCES public.weeks(id) ON DELETE SET NULL,
+  phase_id UUID,
+  week_id UUID,
   title TEXT NOT NULL,
   objective TEXT,
   lab_date DATE NOT NULL DEFAULT CURRENT_DATE,
@@ -175,7 +198,11 @@ CREATE TABLE IF NOT EXISTS public.labs (
   status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'in_progress', 'completed', 'verified')),
   evidence_level INTEGER NOT NULL DEFAULT 0 CHECK (evidence_level >= 0 AND evidence_level <= 4),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  -- [H-01] Khóa ngoại phức hợp: Lab chỉ gắn vào Phase/Week của chính User đó
+  CONSTRAINT fk_labs_phase FOREIGN KEY (phase_id, user_id) REFERENCES public.phases(id, user_id) ON DELETE SET NULL,
+  CONSTRAINT fk_labs_week FOREIGN KEY (week_id, user_id) REFERENCES public.weeks(id, user_id) ON DELETE SET NULL,
+  CONSTRAINT uq_labs_id_user_id UNIQUE (id, user_id)
 );
 
 CREATE TRIGGER on_labs_updated
@@ -187,8 +214,8 @@ CREATE TRIGGER on_labs_updated
 CREATE TABLE IF NOT EXISTS public.reviews (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  phase_id UUID REFERENCES public.phases(id) ON DELETE SET NULL,
-  week_id UUID REFERENCES public.weeks(id) ON DELETE SET NULL,
+  phase_id UUID,
+  week_id UUID,
   title TEXT NOT NULL,
   reviewed_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
   score NUMERIC,
@@ -197,7 +224,11 @@ CREATE TABLE IF NOT EXISTS public.reviews (
   reflection TEXT,
   next_review_at DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  -- [H-01] Khóa ngoại phức hợp: Review chỉ gắn vào Phase/Week của chính User đó
+  CONSTRAINT fk_reviews_phase FOREIGN KEY (phase_id, user_id) REFERENCES public.phases(id, user_id) ON DELETE SET NULL,
+  CONSTRAINT fk_reviews_week FOREIGN KEY (week_id, user_id) REFERENCES public.weeks(id, user_id) ON DELETE SET NULL,
+  CONSTRAINT uq_reviews_id_user_id UNIQUE (id, user_id)
 );
 
 CREATE TRIGGER on_reviews_updated
@@ -217,7 +248,9 @@ CREATE TABLE IF NOT EXISTS public.skills (
   assessment_note TEXT,
   last_assessed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  -- [H-01] Unique constraint để Evidence có thể tham chiếu cùng chủ sở hữu
+  CONSTRAINT uq_skills_id_user_id UNIQUE (id, user_id)
 );
 
 CREATE TRIGGER on_skills_updated
@@ -229,16 +262,23 @@ CREATE TRIGGER on_skills_updated
 CREATE TABLE IF NOT EXISTS public.evidence (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  study_session_id UUID REFERENCES public.study_sessions(id) ON DELETE SET NULL,
-  lab_id UUID REFERENCES public.labs(id) ON DELETE SET NULL,
-  review_id UUID REFERENCES public.reviews(id) ON DELETE SET NULL,
-  skill_id UUID REFERENCES public.skills(id) ON DELETE SET NULL,
+  study_session_id UUID,
+  lab_id UUID,
+  review_id UUID,
+  skill_id UUID,
   file_name TEXT NOT NULL,
   mime_type TEXT NOT NULL,
   file_size BIGINT NOT NULL CHECK (file_size > 0),
   storage_path TEXT NOT NULL,
   description TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  -- [H-01] Khóa ngoại phức hợp: Toàn bộ liên kết bằng chứng chỉ được gắn vào hoạt động của chính mình
+  CONSTRAINT fk_evidence_study_session FOREIGN KEY (study_session_id, user_id) REFERENCES public.study_sessions(id, user_id) ON DELETE SET NULL,
+  CONSTRAINT fk_evidence_lab FOREIGN KEY (lab_id, user_id) REFERENCES public.labs(id, user_id) ON DELETE SET NULL,
+  CONSTRAINT fk_evidence_review FOREIGN KEY (review_id, user_id) REFERENCES public.reviews(id, user_id) ON DELETE SET NULL,
+  CONSTRAINT fk_evidence_skill FOREIGN KEY (skill_id, user_id) REFERENCES public.skills(id, user_id) ON DELETE SET NULL,
+  -- [M-01] Ràng buộc bắt buộc storage_path phải luôn bắt đầu bằng chính user_id của chủ sở hữu
+  CONSTRAINT chk_evidence_storage_path_owner CHECK (storage_path LIKE user_id::text || '/%')
 );
 
 -- ====================================================================
