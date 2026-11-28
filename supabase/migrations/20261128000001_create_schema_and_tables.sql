@@ -166,10 +166,10 @@ CREATE TABLE IF NOT EXISTS public.study_sessions (
   evidence_level INTEGER NOT NULL DEFAULT 0 CHECK (evidence_level >= 0 AND evidence_level <= 4),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  -- [H-01] Khóa ngoại phức hợp cho các liên kết tùy chọn (nullable)
-  CONSTRAINT fk_study_sessions_learning_item FOREIGN KEY (learning_item_id, user_id) REFERENCES public.learning_items(id, user_id) ON DELETE SET NULL,
-  CONSTRAINT fk_study_sessions_phase FOREIGN KEY (phase_id, user_id) REFERENCES public.phases(id, user_id) ON DELETE SET NULL,
-  CONSTRAINT fk_study_sessions_week FOREIGN KEY (week_id, user_id) REFERENCES public.weeks(id, user_id) ON DELETE SET NULL,
+  -- [H-01] Khóa ngoại phức hợp cho các liên kết tùy chọn (chỉ đặt cột liên kết thành NULL khi bản ghi cha bị xóa, giữ nguyên user_id)
+  CONSTRAINT fk_study_sessions_learning_item FOREIGN KEY (learning_item_id, user_id) REFERENCES public.learning_items(id, user_id) ON DELETE SET NULL (learning_item_id),
+  CONSTRAINT fk_study_sessions_phase FOREIGN KEY (phase_id, user_id) REFERENCES public.phases(id, user_id) ON DELETE SET NULL (phase_id),
+  CONSTRAINT fk_study_sessions_week FOREIGN KEY (week_id, user_id) REFERENCES public.weeks(id, user_id) ON DELETE SET NULL (week_id),
   CONSTRAINT uq_study_sessions_id_user_id UNIQUE (id, user_id)
 );
 
@@ -199,9 +199,9 @@ CREATE TABLE IF NOT EXISTS public.labs (
   evidence_level INTEGER NOT NULL DEFAULT 0 CHECK (evidence_level >= 0 AND evidence_level <= 4),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  -- [H-01] Khóa ngoại phức hợp: Lab chỉ gắn vào Phase/Week của chính User đó
-  CONSTRAINT fk_labs_phase FOREIGN KEY (phase_id, user_id) REFERENCES public.phases(id, user_id) ON DELETE SET NULL,
-  CONSTRAINT fk_labs_week FOREIGN KEY (week_id, user_id) REFERENCES public.weeks(id, user_id) ON DELETE SET NULL,
+  -- [H-01] Khóa ngoại phức hợp: Lab chỉ gắn vào Phase/Week của chính User đó (chỉ đặt phase/week NULL khi bị xóa)
+  CONSTRAINT fk_labs_phase FOREIGN KEY (phase_id, user_id) REFERENCES public.phases(id, user_id) ON DELETE SET NULL (phase_id),
+  CONSTRAINT fk_labs_week FOREIGN KEY (week_id, user_id) REFERENCES public.weeks(id, user_id) ON DELETE SET NULL (week_id),
   CONSTRAINT uq_labs_id_user_id UNIQUE (id, user_id)
 );
 
@@ -225,9 +225,9 @@ CREATE TABLE IF NOT EXISTS public.reviews (
   next_review_at DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  -- [H-01] Khóa ngoại phức hợp: Review chỉ gắn vào Phase/Week của chính User đó
-  CONSTRAINT fk_reviews_phase FOREIGN KEY (phase_id, user_id) REFERENCES public.phases(id, user_id) ON DELETE SET NULL,
-  CONSTRAINT fk_reviews_week FOREIGN KEY (week_id, user_id) REFERENCES public.weeks(id, user_id) ON DELETE SET NULL,
+  -- [H-01] Khóa ngoại phức hợp: Review chỉ gắn vào Phase/Week của chính User đó (chỉ đặt phase/week NULL khi bị xóa)
+  CONSTRAINT fk_reviews_phase FOREIGN KEY (phase_id, user_id) REFERENCES public.phases(id, user_id) ON DELETE SET NULL (phase_id),
+  CONSTRAINT fk_reviews_week FOREIGN KEY (week_id, user_id) REFERENCES public.weeks(id, user_id) ON DELETE SET NULL (week_id),
   CONSTRAINT uq_reviews_id_user_id UNIQUE (id, user_id)
 );
 
@@ -272,11 +272,11 @@ CREATE TABLE IF NOT EXISTS public.evidence (
   storage_path TEXT NOT NULL,
   description TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  -- [H-01] Khóa ngoại phức hợp: Toàn bộ liên kết bằng chứng chỉ được gắn vào hoạt động của chính mình
-  CONSTRAINT fk_evidence_study_session FOREIGN KEY (study_session_id, user_id) REFERENCES public.study_sessions(id, user_id) ON DELETE SET NULL,
-  CONSTRAINT fk_evidence_lab FOREIGN KEY (lab_id, user_id) REFERENCES public.labs(id, user_id) ON DELETE SET NULL,
-  CONSTRAINT fk_evidence_review FOREIGN KEY (review_id, user_id) REFERENCES public.reviews(id, user_id) ON DELETE SET NULL,
-  CONSTRAINT fk_evidence_skill FOREIGN KEY (skill_id, user_id) REFERENCES public.skills(id, user_id) ON DELETE SET NULL,
+  -- [H-01] Khóa ngoại phức hợp: Toàn bộ liên kết bằng chứng chỉ được gắn vào hoạt động của chính mình (chỉ đặt FK liên kết NULL khi bị xóa)
+  CONSTRAINT fk_evidence_study_session FOREIGN KEY (study_session_id, user_id) REFERENCES public.study_sessions(id, user_id) ON DELETE SET NULL (study_session_id),
+  CONSTRAINT fk_evidence_lab FOREIGN KEY (lab_id, user_id) REFERENCES public.labs(id, user_id) ON DELETE SET NULL (lab_id),
+  CONSTRAINT fk_evidence_review FOREIGN KEY (review_id, user_id) REFERENCES public.reviews(id, user_id) ON DELETE SET NULL (review_id),
+  CONSTRAINT fk_evidence_skill FOREIGN KEY (skill_id, user_id) REFERENCES public.skills(id, user_id) ON DELETE SET NULL (skill_id),
   -- [M-01] Ràng buộc bắt buộc storage_path phải luôn bắt đầu bằng chính user_id của chủ sở hữu
   CONSTRAINT chk_evidence_storage_path_owner CHECK (storage_path LIKE user_id::text || '/%')
 );
