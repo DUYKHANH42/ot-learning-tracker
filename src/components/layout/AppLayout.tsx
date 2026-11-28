@@ -14,8 +14,11 @@ import {
   Settings,
   ShieldCheck,
   Menu,
-  X
+  X,
+  LogOut,
+  User as UserIcon
 } from 'lucide-react'
+import { useAuth } from '../../contexts/AuthContext'
 
 interface NavItem {
   to: string
@@ -39,6 +42,11 @@ const navItems: NavItem[] = [
 
 export const AppLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { user, signOut } = useAuth()
+
+  const handleLogout = async () => {
+    await signOut()
+  }
 
   return (
     <div className="flex h-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
@@ -77,8 +85,21 @@ export const AppLayout: React.FC = () => {
           })}
         </nav>
 
-        <div className="p-3 border-t border-slate-800 text-xs text-slate-400 text-center font-mono">
-          Evidence Level 0 - 4
+        {/* User Card & Logout Button */}
+        <div className="p-3 border-t border-slate-800 space-y-2">
+          <div className="flex items-center space-x-2 px-2 py-1 text-xs text-slate-400 truncate">
+            <UserIcon className="w-4 h-4 shrink-0 text-slate-500" />
+            <span className="truncate" title={user?.email || 'Người học'}>
+              {user?.email || 'Chưa đăng nhập'}
+            </span>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center px-3 py-2 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5 mr-2" />
+            Đăng xuất
+          </button>
         </div>
       </aside>
 
@@ -132,6 +153,20 @@ export const AppLayout: React.FC = () => {
             )
           })}
         </nav>
+
+        <div className="p-3 border-t border-slate-800 space-y-2">
+          <div className="flex items-center space-x-2 px-2 py-1 text-xs text-slate-400 truncate">
+            <UserIcon className="w-4 h-4 shrink-0 text-slate-500" />
+            <span className="truncate">{user?.email || 'Chưa đăng nhập'}</span>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center px-3 py-2 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5 mr-2" />
+            Đăng xuất
+          </button>
+        </div>
       </div>
 
       {/* Main Content Area */}

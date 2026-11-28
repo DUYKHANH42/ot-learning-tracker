@@ -1,5 +1,7 @@
 import React from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { AuthProvider } from './contexts/AuthContext'
+import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { AppLayout } from './components/layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { RoadmapPage } from './pages/RoadmapPage'
@@ -16,25 +18,34 @@ import { LoginPage } from './pages/LoginPage'
 
 export const App: React.FC = () => {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<AppLayout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="roadmap" element={<RoadmapPage />} />
-          <Route path="planner" element={<StudyPlannerPage />} />
-          <Route path="journal" element={<JournalPage />} />
-          <Route path="labs" element={<LabsPage />} />
-          <Route path="reviews" element={<ReviewsPage />} />
-          <Route path="skills" element={<SkillsPage />} />
-          <Route path="evidence" element={<EvidencePage />} />
-          <Route path="reports" element={<ReportsPage />} />
-          <Route path="backup" element={<BackupPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Tuyến xác thực công khai */}
+          <Route path="/login" element={<LoginPage />} />
+
+          {/* Toàn bộ 11 module nghiệp vụ được bảo vệ bởi ProtectedRoute */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<AppLayout />}>
+              <Route index element={<DashboardPage />} />
+              <Route path="roadmap" element={<RoadmapPage />} />
+              <Route path="planner" element={<StudyPlannerPage />} />
+              <Route path="journal" element={<JournalPage />} />
+              <Route path="labs" element={<LabsPage />} />
+              <Route path="reviews" element={<ReviewsPage />} />
+              <Route path="skills" element={<SkillsPage />} />
+              <Route path="evidence" element={<EvidencePage />} />
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="backup" element={<BackupPage />} />
+              <Route path="settings" element={<SettingsPage />} />
+            </Route>
+          </Route>
+
+          {/* Chuyển hướng các đường dẫn không tồn tại */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 
