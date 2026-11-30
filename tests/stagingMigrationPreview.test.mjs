@@ -6,13 +6,15 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { createMigrationPlan } from '../src/lib/backupMigrationPreview.ts'
+import { createMigrationPlan, remapBackupDataWithMappings } from '../src/lib/backupMigrationPreview.ts'
 
 const sourceOwnerId = 'a1111111-1111-4111-8111-111111111111'
 const targetUserId = 'b2222222-2222-4222-8222-222222222222'
 let tempDirectory
 let backupModule
 let previewModule
+let executionModule
+let planModule
 
 const mockPlugin = {
   name: 'migration-preview-offline-mocks',
@@ -81,6 +83,8 @@ before(async () => {
   const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
   backupModule = await bundleModule(path.join(repositoryRoot, 'src/services/backup.ts'), 'backup.mjs')
   previewModule = await bundleModule(path.join(repositoryRoot, 'src/services/stagingMigrationPreview.ts'), 'preview.mjs')
+  planModule = await bundleModule(path.join(repositoryRoot, 'src/lib/stagingMigrationPlan.ts'), 'plan.mjs')
+  executionModule = await bundleModule(path.join(repositoryRoot, 'src/services/stagingMigrationExecution.ts'), 'execution.mjs')
 })
 
 after(async () => {
@@ -321,5 +325,135 @@ test('previews valid data with authenticated reads and zero writes', async () =>
   assert.equal(result.tableCounts.length, 19)
   assert.equal(result.archiveSha256.length, 64)
   assert.ok(globalThis.__migrationPreviewReads >= 19)
+  assert.equal(globalThis.__migrationPreviewWrites, 0)
+})
+
+test('persists and validates the exact table-qualified mapping and execution manifest', async () => {
+  const data = emptyData()
+  const roadmap = {
+    id: 'f6666666-6666-4666-8666-666666666666',
+    user_id: sourceOwnerId,
+    title: 'Roadmap',
+    description: null,
+    start_date: null,
+    target_end_date: null,
+    is_active: true,
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+  }
+  data.roadmaps.push(roadmap)
+  const mappings = new Map(backupModule.BACKUP_TABLES.map((table) => [table, new Map()]))
+  mappings.get('roadmaps').set(roadmap.id, 'b8888888-8888-4888-8888-888888888888')
+  const tableCounts = backupModule.BACKUP_TABLES.map((table) => ({
+    table,
+    records: data[table].length,
+    inserts: data[table].length,
+    skips: 0,
+    conflicts: 0,
+  }))
+  const archive = await makeArchive({ data })
+  const archiveHash = await sha256(archive)
+  const plan = await planModule.createPersistedMigrationPlan({
+    archiveSha256: archiveHash,
+    sourceOwnerId,
+    targetUserId,
+    evidenceFileCount: 0,
+    idMappings: mappings,
+    tableCounts,
+  })
+
+  const validatedPlan = await planModule.validatePersistedMigrationPlan(JSON.parse(JSON.stringify(plan)), {
+    archiveSha256: archiveHash,
+    sourceOwnerId,
+    targetProjectId: 'jixgzxjmqianjvshwizk',
+    targetUserId,
+    evidenceFileCount: 0,
+    sourceData: data,
+  })
+  assert.equal(validatedPlan.planSha256, plan.planSha256)
+  assert.equal(planModule.migrationIdMappingsFromPlan(validatedPlan).get('roadmaps').get(roadmap.id), mappings.get('roadmaps').get(roadmap.id))
+  const mapped = remapBackupDataWithMappings(
+    data,
+    sourceOwnerId,
+    targetUserId,
+    backupModule.BACKUP_TABLES,
+    planModule.migrationIdMappingsFromPlan(validatedPlan),
+  )
+  assert.equal(mapped.roadmaps[0].id, mappings.get('roadmaps').get(roadmap.id))
+  assert.equal(mapped.roadmaps[0].user_id, targetUserId)
+
+  const manifest = planModule.createMigrationExecutionManifest(validatedPlan, '2026-01-02T00:00:00.000Z')
+  assert.equal(manifest.records.roadmaps[roadmap.id], 'pending')
+  assert.equal(planModule.validateMigrationExecutionManifest(JSON.parse(JSON.stringify(manifest)), validatedPlan).planSha256, plan.planSha256)
+  const savedValues = new Map()
+  const fakeStorage = {
+    getItem: (key) => savedValues.get(key) ?? null,
+    setItem: (key, value) => savedValues.set(key, value),
+  }
+  manifest.records.roadmaps[roadmap.id] = 'inserted'
+  manifest.status = 'paused'
+  planModule.saveMigrationExecutionManifest(fakeStorage, manifest)
+  const resumed = planModule.loadMigrationExecutionManifest(fakeStorage, validatedPlan)
+  assert.equal(resumed.records.roadmaps[roadmap.id], 'inserted')
+  assert.equal(resumed.status, 'paused')
+  assert.equal(planModule.migrationIdMappingsFromPlan(validatedPlan).get('roadmaps').get(roadmap.id), mappings.get('roadmaps').get(roadmap.id))
+
+  await assert.rejects(
+    planModule.validatePersistedMigrationPlan(plan, {
+      archiveSha256: '0'.repeat(64),
+      sourceOwnerId,
+      targetProjectId: 'jixgzxjmqianjvshwizk',
+      targetUserId,
+      evidenceFileCount: 0,
+      sourceData: data,
+    }),
+    /archive, source owner, or authenticated Production account changed/,
+  )
+
+  const tampered = JSON.parse(JSON.stringify(plan))
+  tampered.idMappings.roadmaps[roadmap.id] = 'c9999999-9999-4999-8999-999999999999'
+  await assert.rejects(
+    planModule.validatePersistedMigrationPlan(tampered, {
+      archiveSha256: archiveHash,
+      sourceOwnerId,
+      targetProjectId: 'jixgzxjmqianjvshwizk',
+      targetUserId,
+      evidenceFileCount: 0,
+      sourceData: data,
+    }),
+    /checksum is invalid/,
+  )
+})
+
+test('does not perform Production writes without exact plan confirmation', async () => {
+  const data = emptyData()
+  const archive = await makeArchive({ data })
+  const archiveHash = await sha256(archive)
+  const mappings = new Map(backupModule.BACKUP_TABLES.map((table) => [table, new Map()]))
+  const tableCounts = backupModule.BACKUP_TABLES.map((table) => ({
+    table,
+    records: 0,
+    inserts: 0,
+    skips: 0,
+    conflicts: 0,
+  }))
+  const plan = await planModule.createPersistedMigrationPlan({
+    archiveSha256: archiveHash,
+    sourceOwnerId,
+    targetUserId,
+    evidenceFileCount: 0,
+    idMappings: mappings,
+    tableCounts,
+  })
+  globalThis.__migrationPreviewWrites = 0
+  await assert.rejects(
+    executionModule.executeStagingToProductionMigration({
+      archiveBytes: archive,
+      planValue: plan,
+      confirmation: 'not the exact confirmation',
+      storage: { getItem: () => null, setItem: () => {} },
+    }),
+    /Explicit confirmation is required/,
+  )
   assert.equal(globalThis.__migrationPreviewWrites, 0)
 })

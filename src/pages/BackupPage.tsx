@@ -26,6 +26,9 @@ import type {
 } from '../services/backup'
 import { previewStagingToProductionMigration } from '../services/stagingMigrationPreview'
 import type { StagingMigrationPreview } from '../services/stagingMigrationPreview'
+import { createPersistedMigrationPlan, loadMigrationExecutionManifest } from '../lib/stagingMigrationPlan'
+import type { MigrationExecutionManifest, PersistedMigrationPlan } from '../lib/stagingMigrationPlan'
+import { executeStagingToProductionMigration, migrationImportConfirmation } from '../services/stagingMigrationExecution'
 
 type Progress = BackupProgress | RestoreProgress
 const cardClass = 'rounded-xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6'
@@ -33,6 +36,16 @@ const buttonClass = 'inline-flex items-center justify-center gap-2 rounded-lg bg
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'The operation failed. Please try again.'
+}
+
+function downloadJson(value: unknown, fileName: string): void {
+  const blob = new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = fileName
+  anchor.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
 function ProgressMessage({ progress }: { progress: Progress | null }) {
@@ -59,6 +72,8 @@ export const BackupPage: React.FC = () => {
   const { user, isConfigured } = useAuth()
   const fileInput = useRef<HTMLInputElement>(null)
   const migrationFileInput = useRef<HTMLInputElement>(null)
+  const migrationPlanInput = useRef<HTMLInputElement>(null)
+  const migrationExecutionManifestInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [error, setError] = useState('')
@@ -74,6 +89,10 @@ export const BackupPage: React.FC = () => {
   const [migrationFileName, setMigrationFileName] = useState('')
   const [migrationSourceConfirmed, setMigrationSourceConfirmed] = useState(false)
   const [migrationPreview, setMigrationPreview] = useState<StagingMigrationPreview | null>(null)
+  const [migrationPlan, setMigrationPlan] = useState<PersistedMigrationPlan | null>(null)
+  const [migrationConfirmation, setMigrationConfirmation] = useState('')
+  const [migrationExecutionManifest, setMigrationExecutionManifest] = useState<MigrationExecutionManifest | null>(null)
+  const [migrationExecutionSummary, setMigrationExecutionSummary] = useState('')
 
   const resetMessages = () => { setError(''); setNotice(''); setSuccess(''); setRestoreResult(null) }
 
@@ -172,13 +191,105 @@ export const BackupPage: React.FC = () => {
     setNotice('')
     setSuccess('')
     setMigrationPreview(null)
+    setMigrationPlan(null)
+    setMigrationExecutionManifest(null)
+    setMigrationExecutionSummary('')
+    setMigrationConfirmation('')
     setBusy(true)
     setProgress({ stage: 'Preparing read-only Staging-to-Production preview' })
     try {
       const result = await previewStagingToProductionMigration(file, migrationSourceConfirmed, setProgress)
       setMigrationPreview(result)
+      if (result.status === 'PASS' && result.plan && result.sourceOwnerId && result.targetUserId && result.archiveSha256) {
+        const persistedPlan = await createPersistedMigrationPlan({
+          archiveSha256: result.archiveSha256,
+          sourceOwnerId: result.sourceOwnerId,
+          targetUserId: result.targetUserId,
+          evidenceFileCount: result.evidenceFileCount ?? 0,
+          idMappings: result.plan.idMappings,
+          tableCounts: result.plan.tableCounts,
+        })
+        setMigrationPlan(persistedPlan)
+        setMigrationExecutionManifest(loadMigrationExecutionManifest(window.localStorage, persistedPlan))
+      }
     } catch (caught) {
       setError(messageOf(caught))
+    } finally {
+      setBusy(false)
+      setProgress(null)
+    }
+  }
+
+  const handleMigrationPlanFile = async (file?: File) => {
+    setError('')
+    setMigrationPlan(null)
+    setMigrationExecutionManifest(null)
+    setMigrationExecutionSummary('')
+    setMigrationConfirmation('')
+    if (!file) return
+    try {
+      const parsed: unknown = JSON.parse(await file.text())
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('The selected migration plan must be a JSON object.')
+      }
+      setMigrationPlan(parsed as PersistedMigrationPlan)
+      setMigrationExecutionManifest(null)
+    } catch (caught) {
+      setError(messageOf(caught))
+      if (migrationPlanInput.current) migrationPlanInput.current.value = ''
+    }
+  }
+
+  const handleMigrationExecutionManifestFile = async (file?: File) => {
+    setError('')
+    setMigrationExecutionManifest(null)
+    if (!file) return
+    try {
+      const parsed: unknown = JSON.parse(await file.text())
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('The selected execution manifest must be a JSON object.')
+      }
+      setMigrationExecutionManifest(parsed as MigrationExecutionManifest)
+    } catch (caught) {
+      setError(messageOf(caught))
+      if (migrationExecutionManifestInput.current) migrationExecutionManifestInput.current.value = ''
+    }
+  }
+
+  const handleMigrationImport = async () => {
+    const archiveFile = migrationFileInput.current?.files?.[0]
+    if (!archiveFile || !migrationPlan || !migrationSourceConfirmed) return
+    setError('')
+    setNotice('')
+    setSuccess('')
+    setMigrationExecutionSummary('')
+    setBusy(true)
+    setProgress({ stage: 'Validating the saved plan and authenticated Production account' })
+    try {
+      const result = await executeStagingToProductionMigration({
+        archiveBytes: new Uint8Array(await archiveFile.arrayBuffer()),
+        planValue: migrationPlan,
+        executionManifestValue: migrationExecutionManifest ?? undefined,
+        confirmation: migrationConfirmation,
+        storage: window.localStorage,
+        onProgress: setProgress,
+        onManifest: setMigrationExecutionManifest,
+      })
+      setMigrationExecutionManifest(result.manifest)
+      setMigrationExecutionSummary(
+        `Verified ${result.verifiedRecords} records. Inserted ${result.insertedRecords}; left ${result.skippedRecords} unchanged; ${result.remainingRecords} remaining.`,
+      )
+      setSuccess('Migration completed and all mapped records were verified. The execution manifest is saved in this browser.')
+    } catch (caught) {
+      setError(messageOf(caught))
+      const current = migrationPlan
+      if (current) {
+        try {
+          setMigrationExecutionManifest(loadMigrationExecutionManifest(window.localStorage, current))
+        } catch (manifestError) {
+          setNotice(messageOf(manifestError))
+        }
+      }
     } finally {
       setBusy(false)
       setProgress(null)
@@ -301,10 +412,36 @@ export const BackupPage: React.FC = () => {
                   setMigrationFileName(event.target.files?.[0]?.name || '')
                   setMigrationSourceConfirmed(false)
                   setMigrationPreview(null)
+                  setMigrationPlan(null)
+                  setMigrationExecutionManifest(null)
+                  setMigrationExecutionSummary('')
+                  setMigrationConfirmation('')
                 }}
               />
             </label>
             {migrationFileName && <span className="ml-3 inline-block max-w-full truncate align-middle text-sm text-slate-400">{migrationFileName}</span>}
+            <label className="ml-3 inline-flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800/60">
+              <Upload className="h-4 w-4" /> Load saved migration plan
+              <input
+                ref={migrationPlanInput}
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                disabled={busy || !user || !isConfigured}
+                onChange={(event) => void handleMigrationPlanFile(event.target.files?.[0])}
+              />
+            </label>
+            <label className="ml-3 inline-flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800/60">
+              <Upload className="h-4 w-4" /> Load execution manifest
+              <input
+                ref={migrationExecutionManifestInput}
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                disabled={busy || !user || !isConfigured}
+                onChange={(event) => void handleMigrationExecutionManifestFile(event.target.files?.[0])}
+              />
+            </label>
             <label className="mt-4 flex max-w-3xl items-start gap-3 rounded-lg border border-amber-900/60 bg-amber-950/20 p-3 text-sm text-amber-100">
               <input
                 className="mt-0.5 accent-amber-500"
@@ -331,6 +468,76 @@ export const BackupPage: React.FC = () => {
             Run read-only preview
           </button>
         </div>
+
+        {migrationPlan && <div className="mt-5 space-y-3 rounded-lg border border-violet-900/60 bg-violet-950/15 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-violet-100">Persistent migration plan</h3>
+              <p className="mt-1 break-all font-mono text-xs text-slate-400">Plan SHA-256: {migrationPlan.planSha256}</p>
+              <p className="mt-1 text-xs text-slate-400">Mapping version {migrationPlan.mappingVersion} · {migrationPlan.plannedInserts} planned inserts · {migrationPlan.plannedSkips} planned skips</p>
+            </div>
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 rounded-lg border border-violet-800 px-3 py-2 text-sm font-medium text-violet-100 hover:bg-violet-950/50"
+              onClick={() => downloadJson(migrationPlan, `ot-learning-tracker-migration-plan-${migrationPlan.planSha256.slice(0, 12)}.json`)}
+              disabled={busy}
+            >
+              <Download className="h-4 w-4" /> Download plan
+            </button>
+          </div>
+
+          <p className="text-xs leading-5 text-slate-400">
+            The plan stores every table-qualified source-to-target UUID mapping and is bound to the archive hash and authenticated Production account.
+            The execution manifest is saved locally in this browser after each batch; export it to keep a portable resume copy.
+          </p>
+          <label className="block text-xs font-medium text-slate-300">
+            To authorize this specific import, type exactly:
+            <code className="mt-1 block break-all rounded bg-slate-950 p-2 font-mono text-amber-200">
+              {migrationImportConfirmation(migrationPlan)}
+            </code>
+            <input
+              className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              value={migrationConfirmation}
+              onChange={(event) => setMigrationConfirmation(event.target.value)}
+              disabled={busy}
+              autoComplete="off"
+              spellCheck={false}
+              aria-label="Exact Production import confirmation"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className={buttonClass}
+              onClick={() => void handleMigrationImport()}
+              disabled={busy || !user || !isConfigured || !migrationSourceConfirmed || !migrationFileName ||
+                migrationConfirmation !== migrationImportConfirmation(migrationPlan)}
+            >
+              {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ArrowRightLeft className="h-4 w-4" />}
+              Import missing records into Production
+            </button>
+            {migrationExecutionManifest && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+                onClick={() => downloadJson(migrationExecutionManifest, `ot-learning-tracker-migration-execution-${migrationExecutionManifest.planSha256.slice(0, 12)}.json`)}
+                disabled={busy}
+              >
+                <Download className="h-4 w-4" /> Download execution manifest
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-slate-500">
+            Import uses authenticated, RLS-scoped reads and insert-only writes. It stops on conflicts, never updates or deletes records, and does not upload evidence files.
+          </p>
+          {migrationExecutionManifest && (
+            <div className="text-xs text-slate-300" role="status">
+              Manifest status: <strong>{migrationExecutionManifest.status}</strong>
+              {migrationExecutionManifest.lastError && <p className="mt-1 text-amber-200">{migrationExecutionManifest.lastError}</p>}
+              {migrationExecutionSummary && <p className="mt-1">{migrationExecutionSummary}</p>}
+            </div>
+          )}
+        </div>}
 
         {migrationPreview && <div className="mt-5 space-y-4">
           <div className={`flex items-center gap-2 rounded-lg border p-3 text-sm font-semibold ${migrationPreview.status === 'PASS' ? 'border-emerald-800/70 bg-emerald-950/30 text-emerald-200' : 'border-red-800/70 bg-red-950/30 text-red-200'}`}>

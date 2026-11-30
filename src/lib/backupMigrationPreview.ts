@@ -26,6 +26,8 @@ export interface MigrationPlan {
   warnings: string[]
 }
 
+export type MigrationIdMappings = ReadonlyMap<BackupTableName, ReadonlyMap<string, string>>
+
 const FOREIGN_KEYS: Partial<Record<BackupTableName, Record<string, BackupTableName>>> = {
   phases: { roadmap_id: 'roadmaps' },
   curriculum_months: { phase_id: 'phases' },
@@ -110,6 +112,86 @@ function remapEvidencePath(
   if (relativeParts.length !== 2 || relativeParts[0] !== sourceEvidenceId ||
     relativeParts.some((part) => !part || part === '.' || part === '..')) return null
   return `${targetUserId}/${targetEvidenceId}/${relativeParts[1]}`
+}
+
+export function remapBackupDataWithMappings(
+  sourceData: BackupData,
+  sourceOwnerId: string,
+  targetUserId: string,
+  tables: readonly BackupTableName[],
+  idMappings: MigrationIdMappings,
+): BackupData {
+  const mappedData: BackupData = {
+    profiles: [],
+    roadmaps: [],
+    phases: [],
+    curriculum_months: [],
+    weeks: [],
+    learning_items: [],
+    study_sessions: [],
+    labs: [],
+    reviews: [],
+    skills: [],
+    evidence: [],
+    learning_item_competencies: [],
+    learning_item_labs: [],
+    evidence_requirements: [],
+    evidence_requirement_evidence: [],
+    milestones: [],
+    milestone_requirements: [],
+    skill_assessments: [],
+    skill_assessment_evidence: [],
+  }
+
+  for (const table of tables) {
+    const tableMapping = idMappings.get(table)
+    if (!tableMapping) throw new Error(`The migration plan has no ID mapping for ${table}.`)
+
+    for (const sourceRow of sourceData[table]) {
+      const sourceId = String(sourceRow.id)
+      const targetId = tableMapping.get(sourceId)
+      if (!targetId) throw new Error(`The migration plan has no target ID for ${table} record ${sourceId}.`)
+
+      const mappedRow: MigrationRow = {
+        ...sourceRow,
+        id: targetId,
+        ...(Object.prototype.hasOwnProperty.call(sourceRow, 'user_id') ? { user_id: targetUserId } : {}),
+      }
+
+      for (const [column, referencedTable] of Object.entries(FOREIGN_KEYS[table] ?? {})) {
+        const sourceReference = sourceRow[column]
+        if (sourceReference === null) continue
+        const mappedReference = idMappings.get(referencedTable)?.get(String(sourceReference))
+        if (!mappedReference) {
+          throw new Error(`${table}.${column} references an ID that has no ${referencedTable} mapping.`)
+        }
+        mappedRow[column] = mappedReference
+      }
+
+      if (table === 'skill_assessments' && sourceRow.assessed_by !== null) {
+        if (sourceRow.assessed_by !== sourceOwnerId) {
+          throw new Error(`skill_assessments record ${sourceId} has an assessed_by user ID that cannot be remapped.`)
+        }
+        mappedRow.assessed_by = targetUserId
+      }
+
+      if (table === 'evidence') {
+        const mappedPath = remapEvidencePath(
+          sourceRow.storage_path,
+          sourceOwnerId,
+          targetUserId,
+          sourceId,
+          targetId,
+        )
+        if (!mappedPath) throw new Error(`Evidence record ${sourceId} has a Storage path that cannot be remapped safely.`)
+        mappedRow.storage_path = mappedPath
+      }
+
+      mappedData[table].push(mappedRow)
+    }
+  }
+
+  return mappedData
 }
 
 export function createMigrationPlan(

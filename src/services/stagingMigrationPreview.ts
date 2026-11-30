@@ -3,6 +3,7 @@ import { getSupabaseProjectRef, isSupabaseConfigured, supabase } from '../lib/su
 import {
   assertBackupDataValid,
   BACKUP_TABLES,
+  getBackupTableColumns,
   MAX_BACKUP_ARCHIVE_BYTES,
   PRODUCTION_PROJECT_REF,
   STAGING_PROJECT_REF,
@@ -38,6 +39,10 @@ export interface StagingMigrationPreview {
 }
 
 type PreviewReadRow = Record<string, unknown>
+
+function isPreviewReadRow(value: unknown): value is PreviewReadRow {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
 
 function emptyPreview(targetProjectId: string | null): StagingMigrationPreview {
   return {
@@ -107,12 +112,15 @@ async function fetchTargetRows(
   const ownerColumn = table === 'profiles' ? 'id' : 'user_id'
   const batches = ids.length ? Array.from({ length: Math.ceil(ids.length / 100) }, (_, index) => ids.slice(index * 100, (index + 1) * 100)) : [[]]
   for (const batch of batches) {
-    let query = supabase.from(table).select('*').eq(ownerColumn, targetUserId)
+    let query = supabase.from(table).select(getBackupTableColumns(table).join(',')).eq(ownerColumn, targetUserId)
     if (batch.length) query = query.in('id', [...batch])
     else query = query.limit(0)
     const { data, error } = await query
     if (error) throw new Error(`Could not read Production ${table} records for preview: ${error.message}`)
-    for (const row of (data ?? []) as PreviewReadRow[]) found.set(String(row.id), row)
+    for (const candidate of data ?? []) {
+      if (!isPreviewReadRow(candidate)) throw new Error(`Production ${table} returned an invalid row shape during preview.`)
+      found.set(String(candidate.id), candidate)
+    }
   }
   return found
 }

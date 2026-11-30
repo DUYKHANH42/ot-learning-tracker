@@ -834,4 +834,5 @@ export function formatBackupBytes(bytes: number): string {
 }
 
 export function getBackupTableNames(): readonly TableName[] { return TABLES }
+export function getBackupTableColumns(table: TableName): readonly string[] { return Object.keys(SCHEMA[table]) }
 export function getBackupTableManifest(data: BackupData): BackupManifest['tables'] { return tableManifest(data) }
