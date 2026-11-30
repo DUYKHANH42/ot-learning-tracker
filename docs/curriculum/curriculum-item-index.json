@@ -1,0 +1,1730 @@
+[
+  {
+    "definition_key": "W01-T",
+    "title": "Study: Workstation architecture, virtualization, and OS boundaries",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W01-P",
+    "title": "Lab: Build and inventory an isolated workstation VM",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W01-D",
+    "title": "Document: Host/guest inventory and lab safety record",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W02-T",
+    "title": "Study: Local users/groups, services, patch state, Event Viewer, administrative boundaries.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W02-P",
+    "title": "Lab: Windows administration baseline",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W02-D",
+    "title": "Document: Windows administration worksheet with commands, observations, and rollback notes.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W03-T",
+    "title": "Study: Shell, filesystem, users/groups, permissions, systemd, journal records.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W03-P",
+    "title": "Lab: Linux administration baseline",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W03-D",
+    "title": "Document: Linux administration worksheet with command/output pairs.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W04-T",
+    "title": "Study: OS logging, least privilege, patching, configuration records, change control.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W04-P",
+    "title": "Lab: Cross-platform administration report",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W04-D",
+    "title": "Document: Windows/Linux administration report with inventory, log samples, and limitations.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W05-T",
+    "title": "Study: Binary arithmetic, prefix lengths, network/host boundaries, IPv6 notation.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W05-P",
+    "title": "Lab: Addressing and subnet design",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W05-D",
+    "title": "Document: Address plan with subnet table and checks.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W06-T",
+    "title": "Study: Frames, MAC addresses, ARP, switching tables, 802.1Q concepts.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W06-P",
+    "title": "Lab: Ethernet, ARP, and switching",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W06-D",
+    "title": "Document: Switching notes and VLAN topology diagram.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W07-T",
+    "title": "Study: Gateways, routing tables, static routes, NAT concepts, ACL boundaries.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W07-P",
+    "title": "Lab: Routing and boundary behavior",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W07-D",
+    "title": "Document: Routing table and packet-flow worksheet.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W08-T",
+    "title": "Study: Layered troubleshooting, ICMP, path tracing, capture interpretation.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W08-P",
+    "title": "Lab: Network fundamentals verification",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W08-D",
+    "title": "Document: Network analysis report with topology, addressing, and sample packet analysis.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W09-T",
+    "title": "Study: DNS records, DHCP leases/options, NTP purpose, service dependencies.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W09-P",
+    "title": "Lab: Name resolution and address services",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W09-D",
+    "title": "Document: Service dependency map and troubleshooting notes.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W10-T",
+    "title": "Study: TCP state/reliability, UDP datagrams, sockets, ports, filtering.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W10-P",
+    "title": "Lab: Transport services and ports",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W10-D",
+    "title": "Document: TCP/UDP service table with capture evidence.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W11-T",
+    "title": "Study: Capture scope, packet fields, DNS/TCP/HTTP(S) metadata, stream following, privacy.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W11-P",
+    "title": "Lab: Packet analysis with Wireshark",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W11-D",
+    "title": "Document: Annotated packet worksheet with filters and sanitized screenshots.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W12-T",
+    "title": "Study: Evidence quality, assumptions, normal behavior, troubleshooting confidence.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W12-P",
+    "title": "Lab: Integrated network analysis report",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W12-D",
+    "title": "Document: Network analysis report with scope, services, findings, and recommendations.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W13-T",
+    "title": "Study: CIA, safety impact, threat sources, likelihood/impact concepts.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W13-P",
+    "title": "Lab: Security objectives and threat modeling",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W13-D",
+    "title": "Document: Asset and threat model with assumptions.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W14-T",
+    "title": "Study: Identity lifecycle, factors, authorization, least privilege, auditability.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W14-P",
+    "title": "Lab: Identity and least privilege",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W14-D",
+    "title": "Document: Access-control matrix and verification notes.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W15-T",
+    "title": "Study: CVE records, severity versus risk, exposure, criticality, patch testing.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W15-P",
+    "title": "Lab: Vulnerability and patch workflow",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W15-D",
+    "title": "Document: Prioritized vulnerability register with uncertainty.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W16-T",
+    "title": "Study: Defense in depth, control ownership, evidence, residual risk, change management.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W16-P",
+    "title": "Lab: Foundational security review",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W16-D",
+    "title": "Document: Security fundamentals assessment and control rationale.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W17-T",
+    "title": "Study: Inbound/outbound policy, ports, profiles, least privilege, logging.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W17-P",
+    "title": "Lab: Host firewall fundamentals",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W17-D",
+    "title": "Document: Host firewall ruleset and verification table.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W18-T",
+    "title": "Study: Zones, source/destination/service tuples, rule order, default deny.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W18-P",
+    "title": "Lab: Network ACL and segmentation lab",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W18-D",
+    "title": "Document: Firewall and segmentation matrix with tests.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W19-T",
+    "title": "Study: Windows/Linux logs, firewall events, timestamps, indicators, false positives.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W19-P",
+    "title": "Lab: Security monitoring signals",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W19-D",
+    "title": "Document: Monitoring worksheet with event timeline and false-positive notes.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W20-T",
+    "title": "Study: Policy intent, validation, alert triage, rollback, documentation.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W20-P",
+    "title": "Lab: Firewall and monitoring mini-project",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W20-D",
+    "title": "Document: Firewall and security monitoring package with topology, rules, tests, rollback.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W21-T",
+    "title": "Study: Event sources, timestamps, normalization, context, retention, integrity.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W21-P",
+    "title": "Lab: Log collection and event timelines",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W21-D",
+    "title": "Document: Normalized event timeline with provenance notes.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W22-T",
+    "title": "Study: Tactics/techniques, defensive hypotheses, incident roles, OT safety.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W22-P",
+    "title": "Lab: Threat behavior and incident preparation",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W22-D",
+    "title": "Document: Threat behavior analysis and safety questions.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W23-T",
+    "title": "Study: Roles, scope, impact, safety constraints, containment tradeoffs.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W23-P",
+    "title": "Lab: Incident triage tabletop",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W23-D",
+    "title": "Document: Tabletop decision log and escalation tree.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W24-T",
+    "title": "Study: Incident response, evidence handling, recovery, lessons learned.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W24-P",
+    "title": "Lab: Incident report and recovery recommendations",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W24-D",
+    "title": "Document: Incident report with timeline, impact, options, and lessons.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W25-T",
+    "title": "Study: Process variables, hazards, safe states, availability, safety roles.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W25-P",
+    "title": "Lab: Industrial process and safety context",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W25-D",
+    "title": "Document: Process context and cyber-safety boundary diagram.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W26-T",
+    "title": "Study: Signals, I/O, controllers, field devices, control loops.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W26-P",
+    "title": "Lab: Sensors, actuators, and control components",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W26-D",
+    "title": "Document: Control component map and signal path explanation.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W27-T",
+    "title": "Study: Input scan, logic execution, output update, timers/counters, state.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W27-P",
+    "title": "Lab: PLC scan cycle and logic simulation",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W27-D",
+    "title": "Document: PLC logic simulation, test cases, safety note.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W28-T",
+    "title": "Study: Process narrative, control functions, boundaries, maintenance/change records.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W28-P",
+    "title": "Lab: Automation fundamentals dossier",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W28-D",
+    "title": "Document: Industrial automation fundamentals dossier.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W29-T",
+    "title": "Study: HMI, SCADA server, PLC/RTU, historian, engineering access.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W29-P",
+    "title": "Lab: SCADA and HMI architecture",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W29-D",
+    "title": "Document: SCADA/HMI context and data-flow diagram.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W30-T",
+    "title": "Study: Tag naming, alarm lifecycle, acknowledgement, alarm floods, human factors.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W30-P",
+    "title": "Lab: HMI tags, alarms, and operator context",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W30-D",
+    "title": "Document: HMI tag and alarm test record.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W31-T",
+    "title": "Study: Historian purpose, collection interfaces, time series, retention, access boundaries.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W31-P",
+    "title": "Lab: Historians and supervisory data",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W31-D",
+    "title": "Document: Historian data-flow and access-boundary worksheet.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W32-T",
+    "title": "Study: Components, trust boundaries, data flows, failure and maintenance considerations.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W32-P",
+    "title": "Lab: SCADA architecture case study",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W32-D",
+    "title": "Document: SCADA architecture case study with diagram and open questions.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W33-T",
+    "title": "Study: Client/server messaging, function codes, registers, exceptions, TCP framing.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W33-P",
+    "title": "Lab: Modbus application protocol",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W33-D",
+    "title": "Document: Modbus message annotation and register assumptions.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W34-T",
+    "title": "Study: Transaction identifiers, protocol ID, length, unit ID, function/data fields.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W34-P",
+    "title": "Lab: Modbus TCP simulation and capture",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W34-D",
+    "title": "Document: Modbus TCP lab record with sanitized PCAP.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W35-T",
+    "title": "Study: Address space, services, endpoints, certificates, authentication, policies.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W35-P",
+    "title": "Lab: OPC UA information and security model",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W35-D",
+    "title": "Document: OPC UA endpoint review checklist.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W36-T",
+    "title": "Study: Modbus/OPC UA concepts, legacy constraints, protocol monitoring, vendor variation.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W36-P",
+    "title": "Lab: Industrial protocol comparison",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W36-D",
+    "title": "Document: Industrial protocol comparison brief and caveats.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W37-T",
+    "title": "Study: OT characteristics, consequence, uptime, legacy support, change windows.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W37-P",
+    "title": "Lab: OT security principles and constraints",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W37-D",
+    "title": "Document: OT security decision record.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W38-T",
+    "title": "Study: Enterprise/control boundary, manufacturing operations, levels, model limitations.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W38-P",
+    "title": "Lab: Purdue and ISA-95 context models",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W38-D",
+    "title": "Document: Purdue/ISA-95 context diagram.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W39-T",
+    "title": "Study: ICS techniques, asset context, observables, mitigation references.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W39-P",
+    "title": "Lab: ATT&CK for ICS behavior analysis",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W39-D",
+    "title": "Document: ATT&CK for ICS mapping worksheet.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W40-T",
+    "title": "Study: Inventory, segmentation, access, monitoring, incident planning, recovery.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W40-P",
+    "title": "Lab: OT baseline review",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W40-D",
+    "title": "Document: OT cybersecurity baseline review with prioritized gaps.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W41-T",
+    "title": "Study: Passive capture, SPAN/TAP, broadcast behavior, safety, authorization.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W41-P",
+    "title": "Lab: Passive discovery principles",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W41-D",
+    "title": "Document: Passive discovery worksheet with scope and limits.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W42-T",
+    "title": "Study: Identity, function, location, criticality, vendor confidence, lifecycle, ownership.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W42-P",
+    "title": "Lab: OT asset inventory normalization",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W42-D",
+    "title": "Document: OT asset inventory with provenance/confidence.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W43-T",
+    "title": "Study: Endpoints, ports, protocol roles, periodicity, process context.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W43-P",
+    "title": "Lab: Normal communication baseline",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W43-D",
+    "title": "Document: Baseline flow matrix and anomaly questions.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W44-T",
+    "title": "Study: Inventory lifecycle, review cadence, ownership, uncertainty, change records.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W44-P",
+    "title": "Lab: OT asset inventory deliverable",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W44-D",
+    "title": "Document: OT asset inventory package and methodology note.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W45-T",
+    "title": "Study: Trust boundaries, segmentation objectives, conduits, availability.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W45-P",
+    "title": "Lab: Segmentation and trust boundaries",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W45-D",
+    "title": "Document: Zone candidate map and communication matrix.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W46-T",
+    "title": "Study: DMZ roles, brokers, jump hosts, historian replication, remote access.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W46-P",
+    "title": "Lab: IT/OT DMZ architecture",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W46-D",
+    "title": "Document: IT/OT DMZ architecture diagram and flow legend.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W47-T",
+    "title": "Study: Endpoints/services, jump access, MFA, session logs, vendor lifecycle.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W47-P",
+    "title": "Lab: Firewall policy and remote access review",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W47-D",
+    "title": "Document: Remote access/firewall review package.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W48-T",
+    "title": "Study: Segmentation rationale, data flows, resilience, assumptions, stakeholder review.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W48-P",
+    "title": "Lab: Architecture communication review",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W48-D",
+    "title": "Document: IT/OT DMZ architecture deliverable and review log.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W49-T",
+    "title": "Study: Series structure, asset owner, service provider, product supplier, lifecycle.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W49-P",
+    "title": "Lab: IEC 62443 series orientation",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W49-D",
+    "title": "Document: IEC 62443 series map with source/access notes.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W50-T",
+    "title": "Study: Policies, procedures, roles, risk context, lifecycle, legacy constraints.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W50-P",
+    "title": "Lab: Asset-owner security program",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W50-D",
+    "title": "Document: Asset-owner policy and responsibility matrix.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W51-T",
+    "title": "Study: Lifecycle handoffs, requirements, procurement, integration, maintenance, evidence.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W51-P",
+    "title": "Lab: Security engineering lifecycle roles",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W51-D",
+    "title": "Document: Lifecycle RACI and security evidence map.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W52-T",
+    "title": "Study: IACS, SUC, zones/conduits, security levels, requirements.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W52-P",
+    "title": "Lab: Standards vocabulary review",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W52-D",
+    "title": "Document: IEC 62443 glossary and reference register.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W53-T",
+    "title": "Study: SUC scope, physical/logical boundaries, interfaces, dependencies, stakeholders.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W53-P",
+    "title": "Lab: Define system under consideration",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W53-D",
+    "title": "Document: SUC scope statement and boundary diagram.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W54-T",
+    "title": "Study: Zone rationale, common requirements, separation, trust, consequence.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W54-P",
+    "title": "Lab: Partition candidate zones",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W54-D",
+    "title": "Document: Candidate zone register with rationale.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W55-T",
+    "title": "Study: Conduit purpose, endpoints, protocols, direction, monitoring, failure behavior.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W55-P",
+    "title": "Lab: Model conduits and communication needs",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W55-D",
+    "title": "Document: Conduit communication matrix and review questions.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W56-T",
+    "title": "Study: Risk-based partitioning, target security level concept, rationale, limitations.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W56-P",
+    "title": "Lab: Zones, conduits, and target-level exercise",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W56-D",
+    "title": "Document: Zones/conduits assessment with edition and non-conformance disclaimer.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W57-T",
+    "title": "Study: System context, threat events, vulnerabilities, likelihood, impact, uncertainty.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W57-P",
+    "title": "Lab: Risk assessment scope and method",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W57-D",
+    "title": "Document: Risk assessment method and scope.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W58-T",
+    "title": "Study: Threat sources, exposure, evidence, consequence scenarios, safeguards.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W58-P",
+    "title": "Lab: Threat, vulnerability, and consequence analysis",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W58-D",
+    "title": "Document: Threat-event and consequence worksheet.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W59-T",
+    "title": "Study: Traceability, control intent, owner, verification, residual risk.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W59-P",
+    "title": "Lab: Derive security requirements",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W59-D",
+    "title": "Document: Risk-to-requirement traceability matrix.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W60-T",
+    "title": "Study: Risk register, treatment options, residual risk, decision owner, limitations.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W60-P",
+    "title": "Lab: OT risk assessment report",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W60-D",
+    "title": "Document: OT risk assessment with summary, register, requirements, caveats.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W61-T",
+    "title": "Study: Requirements, assumptions, constraints, interfaces, resilience, maintainability.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W61-P",
+    "title": "Lab: Architecture requirements and design basis",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W61-D",
+    "title": "Document: Industrial architecture design basis and traceability.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W62-T",
+    "title": "Study: Zones, conduits, addressing, redundancy, management, time, monitoring.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W62-P",
+    "title": "Lab: Industrial network architecture design",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W62-D",
+    "title": "Document: Industrial network architecture diagram and addressing plan.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W63-T",
+    "title": "Study: Failure domains, maintenance access, recovery, negative tests, rollback.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W63-P",
+    "title": "Lab: Failure modes and verification planning",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W63-D",
+    "title": "Document: Failure-mode review and verification plan.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W64-T",
+    "title": "Study: Design rationale, diagrams, requirements, risk links, change governance.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W64-P",
+    "title": "Lab: Industrial network architecture project",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W64-D",
+    "title": "Document: Industrial network architecture project package.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W65-T",
+    "title": "Study: SPAN/TAP, out-of-band collection, time sync, data protection.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W65-P",
+    "title": "Lab: Monitoring architecture and safety boundaries",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W65-D",
+    "title": "Document: OT monitoring architecture and safety boundary.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W66-T",
+    "title": "Study: Protocol metadata, logs, inventory context, timestamps, retention, access.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W66-P",
+    "title": "Lab: Telemetry and collection design",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W66-D",
+    "title": "Document: OT telemetry source matrix and data-handling note.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W67-T",
+    "title": "Study: Hypothesis, observable, threshold rationale, false positives, response.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W67-P",
+    "title": "Lab: Detection hypotheses and triage",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W67-D",
+    "title": "Document: Detection cards with tests and triage steps.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W68-T",
+    "title": "Study: Architecture, asset context, detections, triage, governance, limitations.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W68-P",
+    "title": "Lab: OT network monitoring project",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W68-D",
+    "title": "Document: OT network monitoring project report and sanitized sample dashboard.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W69-T",
+    "title": "Study: Criteria, scope, evidence sources, interviews, edition traceability.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W69-P",
+    "title": "Lab: Assessment scope and evidence plan",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W69-D",
+    "title": "Document: Assessment scope and evidence collection plan.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W70-T",
+    "title": "Study: Asset-owner program, segmentation, risk traceability, operational evidence.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W70-P",
+    "title": "Lab: Assess management and architecture evidence",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W70-D",
+    "title": "Document: Assessment working papers with evidence references.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W71-T",
+    "title": "Study: Finding criteria, root cause, consequence, recommendation, retest.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W71-P",
+    "title": "Lab: Validate findings and remediation options",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W71-D",
+    "title": "Document: Finding register and remediation validation plan.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W72-T",
+    "title": "Study: Traceability, evidence, risk, security level context, report quality.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W72-P",
+    "title": "Lab: IEC 62443 security assessment project",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W72-D",
+    "title": "Document: IEC 62443 assessment report with evidence map and limits.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W73-T",
+    "title": "Study: Route selection, redundancy, convergence, segmentation.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W73-P",
+    "title": "Lab: Advanced routing and resilient paths",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W73-D",
+    "title": "Document: Resilient routing topology and test record.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W74-T",
+    "title": "Study: Membership, traffic scope, time synchronization, latency, jitter.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W74-P",
+    "title": "Lab: Multicast and time-sensitive traffic context",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W74-D",
+    "title": "Document: Industrial timing and multicast analysis note.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W75-T",
+    "title": "Study: QoS marking, queueing, ACL interactions, monitoring, rollback.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W75-P",
+    "title": "Lab: QoS and boundary controls",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W75-D",
+    "title": "Document: QoS policy proposal with tests and assumptions.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W76-T",
+    "title": "Study: Layered diagnosis, packet evidence, route state, service dependencies, change control.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W76-P",
+    "title": "Lab: Advanced network troubleshooting",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W76-D",
+    "title": "Document: Troubleshooting report with timeline, evidence, cause, and recovery.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W77-T",
+    "title": "Study: ICS matrix, data sources, technique context, mapping limitations.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W77-P",
+    "title": "Lab: ATT&CK for ICS detection analysis",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W77-D",
+    "title": "Document: ATT&CK-informed OT detection analysis.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W78-T",
+    "title": "Study: Normal behavior, data quality, thresholds, false positives, analyst context.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W78-P",
+    "title": "Lab: Detection engineering hypothesis",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W78-D",
+    "title": "Document: Detection hypothesis and test matrix.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W79-T",
+    "title": "Study: Roles, escalation, authority, containment tradeoffs, recovery.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W79-P",
+    "title": "Lab: OT incident response tabletop",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W79-D",
+    "title": "Document: OT tabletop decision log and response timeline.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W80-T",
+    "title": "Study: Detection-response traceability, evidence, communications, recovery.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W80-P",
+    "title": "Lab: OT detection and response package",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W80-D",
+    "title": "Document: OT detection and incident response package with incident report.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W81-T",
+    "title": "Study: Security lifecycle, assurance evidence, baseline, change approval.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W81-P",
+    "title": "Lab: Secure engineering lifecycle",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W81-D",
+    "title": "Document: Security lifecycle and assurance evidence map.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W82-T",
+    "title": "Study: Support periods, vulnerabilities, updates, dependencies, procurement clauses.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W82-P",
+    "title": "Lab: Supplier and component security review",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W82-D",
+    "title": "Document: Supplier security questionnaire and lifecycle risk note.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W83-T",
+    "title": "Study: Baseline, approval, test, rollback, monitoring, records.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W83-P",
+    "title": "Lab: Change control and secure configuration validation",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W83-D",
+    "title": "Document: Change request, test evidence, and rollback package.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W84-T",
+    "title": "Study: Claim-argument-evidence, assumptions, independent review, ownership.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W84-P",
+    "title": "Lab: Engineering assurance case",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W84-D",
+    "title": "Document: OT security engineering assurance case.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W85-T",
+    "title": "Study: Scope, audience, objectives, constraints, risks, deliverables.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W85-P",
+    "title": "Lab: Specialization selection and charter",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W85-D",
+    "title": "Document: Specialization project charter and safety boundary.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W86-T",
+    "title": "Study: Track-specific design, assumptions, isolated testing.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W86-P",
+    "title": "Lab: Specialization design and prototype",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W86-D",
+    "title": "Document: Prototype and reproducibility notes.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W87-T",
+    "title": "Study: Test design, negative cases, evidence, limitations, peer review.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W87-P",
+    "title": "Lab: Specialization verification and review",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W87-D",
+    "title": "Document: Verification report and peer review comments.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W88-T",
+    "title": "Study: Problem, architecture, evidence, results, risk, limitations.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W88-P",
+    "title": "Lab: Specialization project delivery",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W88-D",
+    "title": "Document: Specialization project report, diagrams, and sanitized demo.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W89-T",
+    "title": "Study: Audience, quality, authorship, reproducibility, redaction, limitations.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W89-P",
+    "title": "Lab: Portfolio curation and provenance",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W89-D",
+    "title": "Document: Portfolio inventory and redaction checklist.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W90-T",
+    "title": "Study: Executive summaries, diagrams, assumptions, decisions, traceability.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W90-P",
+    "title": "Lab: Technical writing for architecture",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W90-D",
+    "title": "Document: Two-audience technical brief and review checklist.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W91-T",
+    "title": "Study: Structured explanation, troubleshooting narrative, tradeoffs, teamwork.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W91-P",
+    "title": "Lab: Interview technical explanation practice",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W91-D",
+    "title": "Document: Interview story bank grounded in actual artifacts.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W92-T",
+    "title": "Study: Skill evidence, role expectations, feedback, continuous learning.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W92-P",
+    "title": "Lab: Portfolio review and improvement plan",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W92-D",
+    "title": "Document: Portfolio/interview package and gap plan.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W93-T",
+    "title": "Study: Responsibilities, prerequisites, sector context, geography, experience.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W93-P",
+    "title": "Lab: Role and market readiness analysis",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W93-D",
+    "title": "Document: Job-role matrix with public source links.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W94-T",
+    "title": "Study: Scope, requirements, architecture, risk, safety boundary, milestones.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W94-P",
+    "title": "Lab: Capstone scope and project plan",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W94-D",
+    "title": "Document: Capstone charter and review schedule.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W95-T",
+    "title": "Study: Reproducibility, tests, rollback, limitations, open risks.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W95-P",
+    "title": "Lab: Capstone validation and handover",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W95-D",
+    "title": "Document: Capstone test report and technical handover.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  },
+  {
+    "definition_key": "W96-T",
+    "title": "Study: Role fit, honest skill inventory, interview practice, ethics, continuous learning.",
+    "item_type": "theory",
+    "estimated_minutes": 153
+  },
+  {
+    "definition_key": "W96-P",
+    "title": "Lab: Job readiness and professional development plan",
+    "item_type": "practical",
+    "estimated_minutes": 255
+  },
+  {
+    "definition_key": "W96-D",
+    "title": "Document: Job readiness package and 90-day learning plan.",
+    "item_type": "documentation",
+    "estimated_minutes": 102
+  }
+]

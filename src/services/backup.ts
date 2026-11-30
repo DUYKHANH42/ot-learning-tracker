@@ -3,7 +3,7 @@ import { ALLOWED_EVIDENCE_MIME_TYPES, EVIDENCE_BUCKET, MAX_FILE_SIZE_BYTES } fro
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
 import packageJson from '../../package.json'
 
-export const BACKUP_FORMAT_VERSION = 1
+export const BACKUP_FORMAT_VERSION = 2
 export const MAX_BACKUP_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
 export const MAX_BACKUP_ARCHIVE_BYTES = 120 * 1024 * 1024
 const MAX_ARCHIVE_ENTRIES = 10000
@@ -14,6 +14,7 @@ const TABLES = [
   'profiles',
   'roadmaps',
   'phases',
+  'curriculum_months',
   'weeks',
   'learning_items',
   'study_sessions',
@@ -21,6 +22,19 @@ const TABLES = [
   'reviews',
   'skills',
   'evidence',
+  'learning_item_competencies',
+  'learning_item_labs',
+  'evidence_requirements',
+  'evidence_requirement_evidence',
+  'milestones',
+  'milestone_requirements',
+  'skill_assessments',
+  'skill_assessment_evidence',
+] as const
+
+const LEGACY_TABLES = [
+  'profiles', 'roadmaps', 'phases', 'weeks', 'learning_items',
+  'study_sessions', 'labs', 'reviews', 'skills', 'evidence',
 ] as const
 
 type TableName = (typeof TABLES)[number]
@@ -32,13 +46,35 @@ const SCHEMA: Record<TableName, Record<string, ValueKind>> = {
   profiles: { id: 'string', display_name: 'nullableString', timezone: 'string', created_at: 'string', updated_at: 'string' },
   roadmaps: { id: 'string', user_id: 'string', title: 'string', description: 'nullableString', start_date: 'nullableString', target_end_date: 'nullableString', is_active: 'boolean', created_at: 'string', updated_at: 'string' },
   phases: { id: 'string', user_id: 'string', roadmap_id: 'string', title: 'string', phase_order: 'number', description: 'nullableString', start_month: 'nullableNumber', end_month: 'nullableNumber', status: 'string', created_at: 'string', updated_at: 'string' },
-  weeks: { id: 'string', user_id: 'string', phase_id: 'string', week_number: 'number', title: 'string', objectives: 'nullableString', deliverables: 'nullableString', start_date: 'nullableString', end_date: 'nullableString', status: 'string', created_at: 'string', updated_at: 'string' },
-  learning_items: { id: 'string', user_id: 'string', week_id: 'string', title: 'string', content_markdown: 'nullableString', estimated_minutes: 'number', status: 'string', created_at: 'string', updated_at: 'string' },
+  curriculum_months: { id: 'string', user_id: 'string', phase_id: 'string', month_number: 'number', title: 'string', objectives: 'nullableString', core_knowledge: 'nullableString', expected_outcomes: 'nullableString', monthly_deliverables: 'nullableString', created_at: 'string', updated_at: 'string' },
+  weeks: { id: 'string', user_id: 'string', phase_id: 'string', month_id: 'nullableString', week_number: 'number', title: 'string', objectives: 'nullableString', deliverables: 'nullableString', start_date: 'nullableString', end_date: 'nullableString', status: 'string', created_at: 'string', updated_at: 'string' },
+  learning_items: { id: 'string', user_id: 'string', week_id: 'string', title: 'string', content_markdown: 'nullableString', estimated_minutes: 'number', status: 'string', item_type: 'nullableString', created_at: 'string', updated_at: 'string' },
   study_sessions: { id: 'string', user_id: 'string', learning_item_id: 'nullableString', phase_id: 'nullableString', week_id: 'nullableString', title: 'string', studied_at: 'string', duration_minutes: 'number', what_learned: 'nullableString', blockers: 'nullableString', next_action: 'nullableString', evidence_level: 'number', created_at: 'string', updated_at: 'string' },
   labs: { id: 'string', user_id: 'string', phase_id: 'nullableString', week_id: 'nullableString', title: 'string', objective: 'nullableString', lab_date: 'string', environment: 'nullableString', tools: 'nullableString', prerequisites: 'nullableString', steps: 'nullableString', expected_result: 'nullableString', actual_result: 'nullableString', troubleshooting: 'nullableString', lessons_learned: 'nullableString', status: 'string', evidence_level: 'number', created_at: 'string', updated_at: 'string' },
   reviews: { id: 'string', user_id: 'string', phase_id: 'nullableString', week_id: 'nullableString', title: 'string', reviewed_at: 'string', score: 'nullableNumber', max_score: 'nullableNumber', weak_areas: 'nullableString', reflection: 'nullableString', next_review_at: 'nullableString', created_at: 'string', updated_at: 'string' },
   skills: { id: 'string', user_id: 'string', name: 'string', category: 'string', description: 'nullableString', current_level: 'number', target_level: 'number', assessment_note: 'nullableString', last_assessed_at: 'nullableString', created_at: 'string', updated_at: 'string' },
   evidence: { id: 'string', user_id: 'string', study_session_id: 'nullableString', lab_id: 'nullableString', review_id: 'nullableString', skill_id: 'nullableString', file_name: 'string', mime_type: 'string', file_size: 'number', storage_path: 'string', description: 'nullableString', created_at: 'string' },
+  learning_item_competencies: { id: 'string', user_id: 'string', learning_item_id: 'string', skill_id: 'string', target_level: 'number', mapping_note: 'nullableString', created_at: 'string', updated_at: 'string' },
+  learning_item_labs: { id: 'string', user_id: 'string', learning_item_id: 'string', lab_id: 'string', created_at: 'string' },
+  evidence_requirements: { id: 'string', user_id: 'string', learning_item_id: 'nullableString', lab_id: 'nullableString', title: 'string', description: 'nullableString', acceptance_criteria: 'nullableString', minimum_count: 'number', is_mandatory: 'boolean', created_at: 'string', updated_at: 'string' },
+  evidence_requirement_evidence: { id: 'string', user_id: 'string', requirement_id: 'string', evidence_id: 'string', created_at: 'string' },
+  milestones: { id: 'string', user_id: 'string', phase_id: 'string', month_id: 'nullableString', title: 'string', description: 'nullableString', completion_criteria: 'nullableString', target_date: 'nullableString', created_at: 'string' },
+  milestone_requirements: { id: 'string', user_id: 'string', milestone_id: 'string', requirement_type: 'string', learning_item_id: 'nullableString', lab_id: 'nullableString', evidence_requirement_id: 'nullableString', skill_id: 'nullableString', minimum_level: 'nullableNumber', description: 'nullableString' },
+  skill_assessments: { id: 'string', user_id: 'string', skill_id: 'string', assessed_level: 'number', assessment_note: 'nullableString', assessment_method: 'nullableString', assessed_at: 'string', assessed_by: 'nullableString', created_at: 'string' },
+  skill_assessment_evidence: { id: 'string', user_id: 'string', skill_assessment_id: 'string', evidence_id: 'string', created_at: 'string' },
+}
+
+const LEGACY_SCHEMA: Record<(typeof LEGACY_TABLES)[number], Record<string, ValueKind>> = {
+  profiles: SCHEMA.profiles,
+  roadmaps: SCHEMA.roadmaps,
+  phases: SCHEMA.phases,
+  weeks: { id: 'string', user_id: 'string', phase_id: 'string', week_number: 'number', title: 'string', objectives: 'nullableString', deliverables: 'nullableString', start_date: 'nullableString', end_date: 'nullableString', status: 'string', created_at: 'string', updated_at: 'string' },
+  learning_items: { id: 'string', user_id: 'string', week_id: 'string', title: 'string', content_markdown: 'nullableString', estimated_minutes: 'number', status: 'string', created_at: 'string', updated_at: 'string' },
+  study_sessions: SCHEMA.study_sessions,
+  labs: SCHEMA.labs,
+  reviews: SCHEMA.reviews,
+  skills: SCHEMA.skills,
+  evidence: SCHEMA.evidence,
 }
 
 export interface BackupFileEntry {
@@ -220,16 +256,37 @@ function validateData(data: unknown, ownerId: string): asserts data is BackupDat
 
   const isInteger = (rows: Row[], column: string) => rows.every((row) => Number.isInteger(row[column]))
   if (!isInteger(rowsData.phases, 'phase_order')) fail('phases.phase_order must be an integer.')
+  if (!isInteger(rowsData.curriculum_months, 'month_number') || rowsData.curriculum_months.some((row) => Number(row.month_number) < 1 || Number(row.month_number) > 24)) fail('curriculum_months.month_number is outside the database constraints.')
   if (!isInteger(rowsData.weeks, 'week_number')) fail('weeks.week_number must be an integer.')
   if (!rowsData.learning_items.every((row) => Number.isInteger(row.estimated_minutes) && Number(row.estimated_minutes) >= 0)) fail('learning_items.estimated_minutes is outside the database constraints.')
+  if (!rowsData.learning_items.every((row) => row.item_type === null || ['theory', 'practical', 'documentation', 'assessment'].includes(String(row.item_type)))) fail('learning_items.item_type is not supported by the current schema.')
   if (!rowsData.study_sessions.every((row) => Number.isInteger(row.duration_minutes) && Number(row.duration_minutes) >= 0 && Number.isInteger(row.evidence_level) && Number(row.evidence_level) >= 0 && Number(row.evidence_level) <= 4)) fail('Study session duration or evidence level is outside the database constraints.')
   if (!rowsData.labs.every((row) => Number.isInteger(row.evidence_level) && Number(row.evidence_level) >= 0 && Number(row.evidence_level) <= 4)) fail('Lab evidence level is outside the database constraints.')
   if (!rowsData.skills.every((row) => Number.isInteger(row.current_level) && Number(row.current_level) >= 0 && Number(row.current_level) <= 4 && Number.isInteger(row.target_level) && Number(row.target_level) >= 0 && Number(row.target_level) <= 4)) fail('Skill levels are outside the database constraints.')
   if (!rowsData.evidence.every((row) => Number.isSafeInteger(row.file_size) && Number(row.file_size) > 0 && typeof row.storage_path === 'string')) fail('Evidence file size is outside the database constraints.')
+  if (!isInteger(rowsData.learning_item_competencies, 'target_level') || rowsData.learning_item_competencies.some((row) => Number(row.target_level) < 1 || Number(row.target_level) > 4)) fail('Competency target level is outside the database constraints.')
+  if (!isInteger(rowsData.evidence_requirements, 'minimum_count')) fail('Evidence requirement minimum_count must be an integer.')
+  if (!isInteger(rowsData.skill_assessments, 'assessed_level') || rowsData.skill_assessments.some((row) => Number(row.assessed_level) < 1 || Number(row.assessed_level) > 4)) fail('Skill assessment level is outside the database constraints.')
+  if (rowsData.milestone_requirements.some((row) => row.minimum_level !== null && !Number.isInteger(row.minimum_level))) fail('Milestone requirement minimum_level must be an integer or null.')
 
   const has = (table: TableName, id: unknown) => typeof id === 'string' && maps[table].has(id)
+  const unique = (rows: Row[], keyOf: (row: Row) => string, message: string) => {
+    const keys = rows.map(keyOf)
+    if (new Set(keys).size !== keys.length) fail(message)
+  }
+  unique(rowsData.curriculum_months, (row) => `${row.phase_id}:${row.month_number}`, 'Curriculum months contain a duplicate phase/month pair.')
+  unique(rowsData.learning_item_competencies, (row) => `${row.learning_item_id}:${row.skill_id}`, 'Competency mappings contain a duplicate item/skill pair.')
+  unique(rowsData.learning_item_labs, (row) => `${row.learning_item_id}:${row.lab_id}`, 'Learning item lab links contain a duplicate item/lab pair.')
   for (const row of rowsData.phases) if (!has('roadmaps', row.roadmap_id)) fail('A phase references a roadmap missing from this backup.')
-  for (const row of rowsData.weeks) if (!has('phases', row.phase_id)) fail('A week references a phase missing from this backup.')
+  for (const row of rowsData.curriculum_months) if (!has('phases', row.phase_id)) fail('A curriculum month references a phase missing from this backup.')
+  for (const row of rowsData.weeks) {
+    if (!has('phases', row.phase_id)) fail('A week references a phase missing from this backup.')
+    if (row.month_id !== null) {
+      const month = maps.curriculum_months.get(String(row.month_id))
+      if (!month) fail('A week references a curriculum month missing from this backup.')
+      if (month.phase_id !== row.phase_id) fail('A week and its curriculum month belong to different phases.')
+    }
+  }
   for (const row of rowsData.learning_items) if (!has('weeks', row.week_id)) fail('A learning item references a week missing from this backup.')
   for (const row of rowsData.study_sessions) {
     if (row.learning_item_id !== null && !has('learning_items', row.learning_item_id)) fail('A journal session references a learning item missing from this backup.')
@@ -247,10 +304,113 @@ function validateData(data: unknown, ownerId: string): asserts data is BackupDat
     if (row.skill_id !== null && !has('skills', row.skill_id)) fail('Evidence references a skill missing from this backup.')
     if (typeof row.storage_path !== 'string' || !row.storage_path.startsWith(`${ownerId}/`) || row.storage_path.split('/').some((part) => !part || part === '.' || part === '..')) fail('Evidence has an invalid or foreign Storage path.')
   }
+  for (const row of rowsData.learning_item_competencies) {
+    if (!has('learning_items', row.learning_item_id)) fail('A competency mapping references a learning item missing from this backup.')
+    if (!has('skills', row.skill_id)) fail('A competency mapping references a Skill missing from this backup.')
+  }
+  for (const row of rowsData.learning_item_labs) {
+    if (!has('learning_items', row.learning_item_id)) fail('A learning item lab link references a learning item missing from this backup.')
+    if (!has('labs', row.lab_id)) fail('A learning item lab link references a Lab missing from this backup.')
+  }
+  for (const row of rowsData.evidence_requirements) {
+    if (row.learning_item_id === null && row.lab_id === null) fail('An evidence requirement must reference a learning item, a Lab, or both.')
+    if (row.learning_item_id !== null && !has('learning_items', row.learning_item_id)) fail('An evidence requirement references a learning item missing from this backup.')
+    if (row.lab_id !== null && !has('labs', row.lab_id)) fail('An evidence requirement references a Lab missing from this backup.')
+  }
+  for (const row of rowsData.evidence_requirement_evidence) {
+    if (!has('evidence_requirements', row.requirement_id)) fail('An evidence link references a requirement missing from this backup.')
+    if (!has('evidence', row.evidence_id)) fail('An evidence link references an Evidence record missing from this backup.')
+  }
+  for (const row of rowsData.milestones) {
+    if (!has('phases', row.phase_id)) fail('A milestone references a phase missing from this backup.')
+    if (row.month_id !== null) {
+      const month = maps.curriculum_months.get(String(row.month_id))
+      if (!month) fail('A milestone references a curriculum month missing from this backup.')
+      if (month.phase_id !== row.phase_id) fail('A milestone and its curriculum month belong to different phases.')
+    }
+  }
+  const milestoneTargets = rowsData.milestone_requirements.map((row) => {
+    if (!has('milestones', row.milestone_id)) fail('A milestone requirement references a milestone missing from this backup.')
+    const targets = ['learning_item', 'lab', 'evidence_requirement', 'skill'] as const
+    const present = targets.filter((type) => row[`${type === 'evidence_requirement' ? 'evidence_requirement' : type}_id`] !== null)
+    if (present.length !== 1 || present[0] !== row.requirement_type) fail('A milestone requirement must have exactly one target matching requirement_type.')
+    const targetType = present[0]
+    const targetColumn = targetType === 'evidence_requirement' ? 'evidence_requirement_id' : `${targetType}_id`
+    const targetId = row[targetColumn]
+    const targetTable: TableName = targetType === 'learning_item' ? 'learning_items'
+      : targetType === 'lab' ? 'labs'
+        : targetType === 'evidence_requirement' ? 'evidence_requirements' : 'skills'
+    if (!has(targetTable, targetId)) fail(`A milestone requirement references a ${targetType} target missing from this backup.`)
+    if (targetType === 'skill') {
+      if (row.minimum_level === null || Number(row.minimum_level) < 1 || Number(row.minimum_level) > 4) fail('Skill milestone requirements need minimum_level from 1 to 4.')
+    } else if (row.minimum_level !== null) fail('Non-skill milestone requirements must have a null minimum_level.')
+    return `${row.milestone_id}:${targetType}:${targetId}`
+  })
+  if (new Set(milestoneTargets).size !== milestoneTargets.length) fail('A milestone contains a duplicate target requirement.')
+  for (const row of rowsData.skill_assessments) if (!has('skills', row.skill_id)) fail('A skill assessment references a Skill missing from this backup.')
+  for (const row of rowsData.skill_assessment_evidence) {
+    if (!has('skill_assessments', row.skill_assessment_id)) fail('An assessment evidence link references an assessment missing from this backup.')
+    if (!has('evidence', row.evidence_id)) fail('An assessment evidence link references an Evidence record missing from this backup.')
+  }
   for (const table of ['phases', 'weeks', 'learning_items'] as const) for (const row of rowsData[table]) {
     if (!['planned', 'in_progress', 'completed', 'verified'].includes(String(row.status))) fail(`${table} contains a status not supported by the current schema.`)
   }
   for (const row of rowsData.labs) if (!['planned', 'in_progress', 'completed', 'verified'].includes(String(row.status))) fail('labs contains a status not supported by the current schema.')
+}
+
+function validateLegacyRows(data: unknown, ownerId: string): asserts data is Record<(typeof LEGACY_TABLES)[number], Row[]> {
+  if (!isPlainObject(data) || Object.keys(data).length !== LEGACY_TABLES.length || LEGACY_TABLES.some((table) => !Array.isArray(data[table]))) {
+    fail('The version 1 backup record set does not match its supported schema.')
+  }
+  for (const table of LEGACY_TABLES) {
+    const columns = LEGACY_SCHEMA[table]
+    const ids = new Set<string>()
+    for (const [index, candidate] of (data[table] as unknown[]).entries()) {
+      if (!isPlainObject(candidate)) fail(`${table} row ${index + 1} is not a valid object.`)
+      const actualKeys = Object.keys(candidate).sort()
+      const expectedKeys = Object.keys(columns).sort()
+      if (actualKeys.length !== expectedKeys.length || actualKeys.some((key, keyIndex) => key !== expectedKeys[keyIndex])) {
+        fail(`${table} row ${index + 1} has missing or unsupported columns for a version 1 backup.`)
+      }
+      for (const [column, kind] of Object.entries(columns)) {
+        const value = candidate[column]
+        const valid = kind === 'string' ? typeof value === 'string'
+          : kind === 'nullableString' ? value === null || typeof value === 'string'
+            : kind === 'number' ? typeof value === 'number' && Number.isFinite(value)
+              : kind === 'nullableNumber' ? value === null || (typeof value === 'number' && Number.isFinite(value))
+                : typeof value === 'boolean'
+        if (!valid) fail(`${table}.${column} has an invalid value in this version 1 backup.`)
+      }
+      if (table === 'profiles') {
+        if (candidate.id !== ownerId) fail('A profile row does not belong to the authenticated account.')
+      } else if (candidate.user_id !== ownerId) fail(`A ${table} row belongs to another user.`)
+      if (ids.has(String(candidate.id))) fail(`${table} contains a duplicate record ID.`)
+      ids.add(String(candidate.id))
+    }
+  }
+}
+
+function validateLegacyManifestTables(manifestTables: unknown, data: Record<(typeof LEGACY_TABLES)[number], Row[]>): void {
+  if (!isPlainObject(manifestTables) || Object.keys(manifestTables).length !== LEGACY_TABLES.length ||
+    LEGACY_TABLES.some((table) => !Object.prototype.hasOwnProperty.call(manifestTables, table))) fail('Version 1 backup table inventory is invalid.')
+  for (const table of LEGACY_TABLES) {
+    const entry = manifestTables[table]
+    if (!isPlainObject(entry) || !Array.isArray(entry.columns) || entry.count !== data[table].length) fail(`Manifest table count or schema mismatch for ${table}.`)
+    const expectedColumns = Object.keys(LEGACY_SCHEMA[table]).sort()
+    if (JSON.stringify([...entry.columns].sort()) !== JSON.stringify(expectedColumns)) fail(`Manifest table count or schema mismatch for ${table}.`)
+  }
+}
+
+function normalizeLegacyData(data: Record<(typeof LEGACY_TABLES)[number], Row[]>): BackupData {
+  const normalized = Object.fromEntries(TABLES.map((table) => [table, []])) as unknown as BackupData
+  for (const table of LEGACY_TABLES) {
+    if (table === 'weeks') normalized.weeks = data.weeks.map((row) => ({ ...row, month_id: null }))
+    else if (table === 'learning_items') normalized.learning_items = data.learning_items.map((row) => ({ ...row, item_type: null }))
+    else normalized[table] = data[table]
+  }
+  // Version 1 archives predate the Phase 10.6 curriculum tracking tables.
+  // Empty arrays preserve compatibility without inventing learner records.
+  return normalized
 }
 
 async function sha256(bytes: Uint8Array): Promise<string> {
@@ -374,17 +534,32 @@ function validateArchiveBytes(archive: Uint8Array, ownerId: string): ValidationR
   if (!manifestBytes || !recordsBytes) fail('Archive is missing its manifest or database records.')
   let manifest: BackupManifest
   let data: BackupData
+  let parsedManifest: unknown
+  let parsedData: unknown
   try {
-    manifest = JSON.parse(strFromU8(manifestBytes)) as BackupManifest
-    data = JSON.parse(strFromU8(recordsBytes)) as BackupData
+    parsedManifest = JSON.parse(strFromU8(manifestBytes))
+    parsedData = JSON.parse(strFromU8(recordsBytes))
   } catch {
     fail('Archive manifest or database records contain invalid JSON.')
   }
-  if (!isPlainObject(manifest) || manifest.format !== 'ot-learning-tracker-backup' || manifest.formatVersion !== BACKUP_FORMAT_VERSION) fail('This backup format or version is not supported.')
-  if (manifest.ownerId !== ownerId) fail('The backup belongs to a different account. Cross-account restore is not supported.')
-  if (manifest.recordsPath !== 'database/records.json' || typeof manifest.recordsSha256 !== 'string') fail('Archive manifest is invalid.')
-  if (!Array.isArray(manifest.files) || !isPlainObject(manifest.tables) || typeof manifest.totalUncompressedBytes !== 'number') fail('Archive manifest is missing required inventory data.')
-  if (!Array.isArray(manifest.warnings) || typeof manifest.createdAt !== 'string' || typeof manifest.applicationVersion !== 'string') fail('Archive manifest is missing required descriptive metadata.')
+  if (!isPlainObject(parsedManifest) || parsedManifest.format !== 'ot-learning-tracker-backup' ||
+    (parsedManifest.formatVersion !== 1 && parsedManifest.formatVersion !== BACKUP_FORMAT_VERSION)) fail('This backup format or version is not supported.')
+  if (parsedManifest.ownerId !== ownerId) fail('The backup belongs to a different account. Cross-account restore is not supported.')
+  if (parsedManifest.recordsPath !== 'database/records.json' || typeof parsedManifest.recordsSha256 !== 'string') fail('Archive manifest is invalid.')
+  if (!Array.isArray(parsedManifest.files) || !isPlainObject(parsedManifest.tables) || typeof parsedManifest.totalUncompressedBytes !== 'number') fail('Archive manifest is missing required inventory data.')
+  if (!Array.isArray(parsedManifest.warnings) || typeof parsedManifest.createdAt !== 'string' || typeof parsedManifest.applicationVersion !== 'string') fail('Archive manifest is missing required descriptive metadata.')
+
+  if (parsedManifest.formatVersion === 1) {
+    validateLegacyRows(parsedData, ownerId)
+    validateLegacyManifestTables(parsedManifest.tables, parsedData)
+    data = normalizeLegacyData(parsedData)
+    // Normalize the in-memory manifest for the restore pipeline. The original
+    // recordsBytes remain untouched so the version 1 checksum still verifies.
+    manifest = { ...parsedManifest, formatVersion: BACKUP_FORMAT_VERSION, tables: tableManifest(data) } as BackupManifest
+  } else {
+    data = parsedData as BackupData
+    manifest = parsedManifest as unknown as BackupManifest
+  }
   validateData(data, ownerId)
   const warnings: string[] = []
   const filesByStoragePath = new Map<string, BackupFileEntry>()
@@ -414,7 +589,8 @@ function validateArchiveBytes(archive: Uint8Array, ownerId: string): ValidationR
   const counts = tableManifest(data)
   for (const table of TABLES) {
     const entry = manifest.tables[table]
-    if (!entry || entry.count !== counts[table].count || JSON.stringify([...entry.columns].sort()) !== JSON.stringify([...counts[table].columns].sort())) fail(`Manifest table count or schema mismatch for ${table}.`)
+    if (!entry || !Array.isArray(entry.columns) || entry.count !== counts[table].count ||
+      JSON.stringify([...entry.columns].sort()) !== JSON.stringify([...counts[table].columns].sort())) fail(`Manifest table count or schema mismatch for ${table}.`)
   }
   const payloadBytes = recordsBytes.byteLength + manifest.files.reduce((sum, file) => sum + file.size, 0)
   if (manifest.totalUncompressedBytes !== payloadBytes) fail('Archive total size does not match its manifest.')
@@ -537,7 +713,13 @@ export async function restoreBackup(
       onProgress?.({ stage: 'Restoring private evidence files', current: index + 1, total: validation.manifest.files.length, uploadedFiles })
     }
 
-    const order: TableName[] = ['profiles', 'roadmaps', 'phases', 'weeks', 'learning_items', 'study_sessions', 'labs', 'reviews', 'skills', 'evidence']
+    const order: TableName[] = [
+      'profiles', 'roadmaps', 'phases', 'curriculum_months', 'weeks', 'learning_items',
+      'study_sessions', 'labs', 'reviews', 'skills', 'evidence',
+      'learning_item_competencies', 'learning_item_labs', 'evidence_requirements',
+      'evidence_requirement_evidence', 'milestones', 'milestone_requirements',
+      'skill_assessments', 'skill_assessment_evidence',
+    ]
     for (const table of order) {
       await requireOwner(ownerId)
       const current = await fetchCurrentRows(table, ownerId, validation.data[table].map((row) => String(row.id)))

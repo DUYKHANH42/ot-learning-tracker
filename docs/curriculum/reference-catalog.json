@@ -1,0 +1,442 @@
+[
+  {
+    "id": "nist82",
+    "links": [
+      {
+        "title": "NIST SP 800-82 Rev. 3, Guide to Operational Technology (OT) Security",
+        "url": "https://csrc.nist.gov/pubs/sp/800/82/r3/final"
+      }
+    ],
+    "attribution": "NIST SP 800-82 Rev. 3, Guide to Operational Technology (OT) Security, NIST, final 2023",
+    "use": "OT architecture, security constraints, monitoring, risk context",
+    "access_note": "Publicly available. NIST lists Rev. 4 as an initial public draft; this curriculum references final Rev. 3 and does not treat the draft as final guidance."
+  },
+  {
+    "id": "nist61",
+    "links": [
+      {
+        "title": "NIST SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management",
+        "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+      }
+    ],
+    "attribution": "NIST SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management, NIST, final 2025",
+    "use": "Incident preparation, response, recovery, and tabletop design",
+    "access_note": "Publicly available; Rev. 2 is superseded."
+  },
+  {
+    "id": "nist30",
+    "links": [
+      {
+        "title": "NIST SP 800-30 Rev. 1, Guide for Conducting Risk Assessments",
+        "url": "https://csrc.nist.gov/pubs/sp/800/30/r1/final"
+      }
+    ],
+    "attribution": "NIST SP 800-30 Rev. 1, Guide for Conducting Risk Assessments, NIST",
+    "use": "Risk method and assessment concepts",
+    "access_note": "Publicly available. Use as guidance; adapt carefully to OT safety and organizational context."
+  },
+  {
+    "id": "mitre_ics",
+    "links": [
+      {
+        "title": "ATT&CK for ICS Matrix",
+        "url": "https://attack.mitre.org/matrices/ics/"
+      }
+    ],
+    "attribution": "ATT&CK for ICS Matrix, MITRE",
+    "use": "Behavior vocabulary, threat analysis, detection hypotheses",
+    "access_note": "Publicly available. Matrix content evolves; record the version/date consulted."
+  },
+  {
+    "id": "isa95",
+    "links": [
+      {
+        "title": "ISA-95 Series of Standards: Enterprise-Control System Integration",
+        "url": "https://www.isa.org/standards-and-publications/isa-standards/isa-95-standard"
+      }
+    ],
+    "attribution": "ISA-95 Series of Standards: Enterprise-Control System Integration, International Society of Automation",
+    "use": "Manufacturing operations context and enterprise/control integration; Purdue-inspired communication model",
+    "access_note": "Overview is public; full standards are sold/licensed. Do not claim compliance from an overview."
+  },
+  {
+    "id": "iec_2_1",
+    "links": [
+      {
+        "title": "IEC 62443-2-1:2024, Security program requirements for IACS asset owners",
+        "url": "https://webstore.iec.ch/en/publication/62883"
+      }
+    ],
+    "attribution": "IEC 62443-2-1:2024, Security program requirements for IACS asset owners, IEC",
+    "use": "Asset-owner security program and lifecycle topics",
+    "access_note": "Full standard is paid/licensed; IEC catalog description is public."
+  },
+  {
+    "id": "iec_3_2",
+    "links": [
+      {
+        "title": "IEC 62443-3-2:2020, Security risk assessment for system design",
+        "url": "https://webstore.iec.ch/en/publication/30727"
+      }
+    ],
+    "attribution": "IEC 62443-3-2:2020, Security risk assessment for system design, IEC",
+    "use": "SUC scope, zones/conduits, risk assessment, target security level concepts",
+    "access_note": "Full standard is paid/licensed; public catalog summary is not a substitute for its requirements."
+  },
+  {
+    "id": "iec_3_3",
+    "links": [
+      {
+        "title": "IEC 62443-3-3:2013, System security requirements and security levels",
+        "url": "https://webstore.iec.ch/en/publication/7033"
+      }
+    ],
+    "attribution": "IEC 62443-3-3:2013, System security requirements and security levels, IEC",
+    "use": "System security requirements and security level concepts",
+    "access_note": "Full standard is paid/licensed. Verify edition/status with IEC before formal use."
+  },
+  {
+    "id": "rfc9293",
+    "links": [
+      {
+        "title": "RFC 9293: Transmission Control Protocol (TCP)",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+      }
+    ],
+    "attribution": "RFC 9293: Transmission Control Protocol (TCP), IETF",
+    "use": "TCP behavior and packet analysis",
+    "access_note": "Public Internet Standard."
+  },
+  {
+    "id": "rfc8200",
+    "links": [
+      {
+        "title": "RFC 8200: Internet Protocol, Version 6 (IPv6) Specification",
+        "url": "https://www.rfc-editor.org/info/rfc8200/"
+      }
+    ],
+    "attribution": "RFC 8200: Internet Protocol, Version 6 (IPv6) Specification, IETF",
+    "use": "IPv6 addressing and network behavior",
+    "access_note": "Public Internet Standard."
+  },
+  {
+    "id": "ieee802",
+    "links": [
+      {
+        "title": "IEEE 802 Standards Committee",
+        "url": "https://grouper.ieee.org/groups/802/"
+      },
+      {
+        "title": "IEEE 802 overview",
+        "url": "https://standards.ieee.org/featured/ieee-802/"
+      }
+    ],
+    "attribution": "IEEE 802 Standards Committee and IEEE 802 overview",
+    "use": "LAN/MAN standards family, Ethernet and WLAN context",
+    "access_note": "Committee overview is public; individual normative standards may require purchase/subscription."
+  },
+  {
+    "id": "windows_admin",
+    "links": [
+      {
+        "title": "Windows Server deployment, configuration, and administration training",
+        "url": "https://learn.microsoft.com/en-us/training/paths/windows-server-deployment-configuration-administration/"
+      }
+    ],
+    "attribution": "Windows Server deployment, configuration, and administration training, Microsoft Learn",
+    "use": "Windows Server administration and management concepts",
+    "access_note": "Public learning material; product-specific exercises may require a lab environment."
+  },
+  {
+    "id": "windows_uac",
+    "links": [
+      {
+        "title": "User Account Control",
+        "url": "https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/"
+      }
+    ],
+    "attribution": "User Account Control, Microsoft Learn",
+    "use": "Windows elevation prompts, standard-user context, and administrative boundaries",
+    "access_note": "Public Microsoft documentation; behavior can vary by policy and Windows version."
+  },
+  {
+    "id": "windows_services",
+    "links": [
+      {
+        "title": "Get-Service",
+        "url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-service?view=powershell-7.6"
+      }
+    ],
+    "attribution": "Get-Service, Microsoft Learn",
+    "use": "Read-only inspection of local Windows service state",
+    "access_note": "Public cmdlet documentation. This lesson does not require changing service configuration."
+  },
+  {
+    "id": "windows_event_logging",
+    "links": [
+      {
+        "title": "Event Logging",
+        "url": "https://learn.microsoft.com/en-us/windows/win32/eventlog/event-logging"
+      }
+    ],
+    "attribution": "Event Logging, Microsoft Learn",
+    "use": "Event records, providers, and use of logs as diagnostic evidence",
+    "access_note": "Public documentation; an event log alone does not establish cause or intent."
+  },
+  {
+    "id": "powershell_cim",
+    "links": [
+      {
+        "title": "Get-CimInstance",
+        "url": "https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/get-ciminstance?view=powershell-7.5"
+      },
+      {
+        "title": "Get-ComputerInfo",
+        "url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-computerinfo?view=powershell-7.6"
+      }
+    ],
+    "attribution": "Get-CimInstance and Get-ComputerInfo, Microsoft Learn",
+    "use": "Read-only local Windows host inventory commands used in Week 1",
+    "access_note": "Public cmdlet documentation. The Week 1 commands query the local machine only and use no remote CIM session."
+  },
+  {
+    "id": "windows_network",
+    "links": [
+      {
+        "title": "Windows Server Network Infrastructure learning path",
+        "url": "https://learn.microsoft.com/en-us/training/paths/windows-server-network-infrastructure/"
+      }
+    ],
+    "attribution": "Windows Server Network Infrastructure learning path, Microsoft Learn",
+    "use": "DHCP, DNS, IPAM, and Windows networking concepts",
+    "access_note": "Public learning material; verify the product/version scope shown on the page."
+  },
+  {
+    "id": "windows_security",
+    "links": [
+      {
+        "title": "Secure Windows Server Infrastructure learning path",
+        "url": "https://learn.microsoft.com/en-us/training/paths/secure-windows-server-infrastructure/"
+      }
+    ],
+    "attribution": "Secure Windows Server Infrastructure learning path, Microsoft Learn",
+    "use": "Server hardening, security baselines, identity and audit topics",
+    "access_note": "Public learning material; product-specific features may vary by edition/version."
+  },
+  {
+    "id": "powershell",
+    "links": [
+      {
+        "title": "Maintain system administration tasks in Windows PowerShell",
+        "url": "https://learn.microsoft.com/en-gb/training/paths/maintain-system-administration-tasks-windows-powershell/"
+      }
+    ],
+    "attribution": "Maintain system administration tasks in Windows PowerShell, Microsoft Learn",
+    "use": "PowerShell administration and network configuration exercises",
+    "access_note": "Public learning material."
+  },
+  {
+    "id": "linux",
+    "links": [
+      {
+        "title": "The Linux Kernel Documentation",
+        "url": "https://docs.kernel.org/"
+      },
+      {
+        "title": "Ubuntu Server documentation",
+        "url": "https://ubuntu.com/server/docs/"
+      }
+    ],
+    "attribution": "The Linux Kernel Documentation and Ubuntu Server documentation, Linux kernel project / Canonical",
+    "use": "Linux system concepts and practical Ubuntu server administration",
+    "access_note": "Public documentation; commands can vary by distribution/version."
+  },
+  {
+    "id": "systemd_tools",
+    "links": [
+      {
+        "title": "systemctl",
+        "url": "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html"
+      },
+      {
+        "title": "journalctl",
+        "url": "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+      }
+    ],
+    "attribution": "systemctl and journalctl, systemd project",
+    "use": "Read-only inspection of systemd unit state and accessible journal entries",
+    "access_note": "Public project documentation. Journal visibility depends on local permissions and configuration."
+  },
+  {
+    "id": "ubuntu_install",
+    "links": [
+      {
+        "title": "Basic installation — Ubuntu Server documentation",
+        "url": "https://ubuntu.com/server/docs/installation/"
+      },
+      {
+        "title": "Ubuntu Server download",
+        "url": "https://ubuntu.com/download/server"
+      }
+    ],
+    "attribution": "Basic installation — Ubuntu Server documentation and Ubuntu Server download",
+    "use": "Preparing and installing a disposable Ubuntu Server VM in Week 1",
+    "access_note": "Public documentation and download. Use an official supported image for the host architecture; no physical disk repartitioning is part of this lab."
+  },
+  {
+    "id": "hyperv_create",
+    "links": [
+      {
+        "title": "Create a virtual machine in Hyper-V",
+        "url": "https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/create-a-virtual-machine-in-hyper-v"
+      }
+    ],
+    "attribution": "Create a virtual machine in Hyper-V, Microsoft Learn",
+    "use": "Optional Windows-host VM creation path",
+    "access_note": "Public documentation. Requires Hyper-V to be available/enabled; the lab does not ask learners to alter firmware or Windows features without authorization."
+  },
+  {
+    "id": "hyperv_checkpoints",
+    "links": [
+      {
+        "title": "Using checkpoints",
+        "url": "https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/checkpoints"
+      }
+    ],
+    "attribution": "Using checkpoints, Microsoft Learn",
+    "use": "Creating and restoring a disposable VM baseline checkpoint",
+    "access_note": "Public documentation. A checkpoint is a VM rollback aid, not a host backup."
+  },
+  {
+    "id": "virtualbox_network",
+    "links": [
+      {
+        "title": "Virtual Networking, Oracle VirtualBox 7.2 User Guide",
+        "url": "https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/networkingdetails.html"
+      }
+    ],
+    "attribution": "Virtual Networking, Oracle VirtualBox 7.2 User Guide, Oracle",
+    "use": "Setting a VM adapter to Not Attached or another isolated mode",
+    "access_note": "Public product documentation. Week 1 requires Not Attached/no virtual switch; do not use Bridged networking."
+  },
+  {
+    "id": "virtualbox_snapshots",
+    "links": [
+      {
+        "title": "Working with Virtual Machines — Snapshots, Oracle VirtualBox 7.2 User Guide",
+        "url": "https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/working-with-vms.html"
+      }
+    ],
+    "attribution": "Working with Virtual Machines — Snapshots, Oracle VirtualBox 7.2 User Guide, Oracle",
+    "use": "Creating and restoring a VM snapshot",
+    "access_note": "Public product documentation. Restoring a snapshot discards later VM disk changes, so keep deliverables on the host."
+  },
+  {
+    "id": "ubuntu_firewall",
+    "links": [
+      {
+        "title": "Firewall — Ubuntu Server documentation",
+        "url": "https://ubuntu.com/server/docs/how-to/security/firewalls/"
+      }
+    ],
+    "attribution": "Firewall — Ubuntu Server documentation, Canonical",
+    "use": "UFW/firewall behavior and logging in disposable Linux labs",
+    "access_note": "Public documentation."
+  },
+  {
+    "id": "wireshark",
+    "links": [
+      {
+        "title": "Wireshark User’s Guide",
+        "url": "https://www.wireshark.org/docs/wsug_html_chunked/"
+      }
+    ],
+    "attribution": "Wireshark User’s Guide, Wireshark Foundation",
+    "use": "Capture, display filters, packet inspection, and analysis",
+    "access_note": "Public documentation; capture only authorized/synthetic traffic."
+  },
+  {
+    "id": "modbus",
+    "links": [
+      {
+        "title": "Modbus Specifications and Implementation Guides",
+        "url": "https://www.modbus.org/modbus-specifications"
+      }
+    ],
+    "attribution": "Modbus Specifications and Implementation Guides, Modbus Organization",
+    "use": "Modbus application protocol and serial/TCP specification references",
+    "access_note": "Specification downloads have a license notice; review the applicable terms. Protocol specification does not authorize testing live devices."
+  },
+  {
+    "id": "opcua",
+    "links": [
+      {
+        "title": "OPC UA Online Reference",
+        "url": "https://reference.opcfoundation.org/"
+      }
+    ],
+    "attribution": "OPC UA Online Reference, OPC Foundation",
+    "use": "OPC UA concepts, parts, security model, and services",
+    "access_note": "Online reference is available; individual document access level/license may vary."
+  },
+  {
+    "id": "siemens_s7_1200",
+    "links": [
+      {
+        "title": "S7-1200 Programmable Controller System Manual, V4.7 (12/2024)",
+        "url": "https://support.industry.siemens.com/cs/attachments/109977302/s71200_system_manual_en-US.pdf"
+      }
+    ],
+    "attribution": "S7-1200 Programmable Controller System Manual, V4.7 (12/2024), Siemens Industry Online Support",
+    "use": "Vendor-specific PLC hardware, operation, programming, and safety context for simulator-oriented Month 7–8 study",
+    "access_note": "Public vendor manual. Hardware/software examples are product-specific; no purchase or connection to physical equipment is required by this curriculum."
+  },
+  {
+    "id": "cisa_ics_bestpractices",
+    "links": [
+      {
+        "title": "Cybersecurity Best Practices for Industrial Control Systems",
+        "url": "https://www.cisa.gov/sites/default/files/publications/Cybersecurity_Best_Practices_for_Industrial_Control_Systems.pdf"
+      }
+    ],
+    "attribution": "Cybersecurity Best Practices for Industrial Control Systems, CISA",
+    "use": "High-level ICS asset, architecture, monitoring, and response practices",
+    "access_note": "Public guidance; not a substitute for sector-specific requirements."
+  },
+  {
+    "id": "cisa_ics_monitoring",
+    "links": [
+      {
+        "title": "Considerations for ICS/OT Cybersecurity Monitoring Technologies",
+        "url": "https://www.cisa.gov/sites/default/files/2023-01/ICS-Monitoring-Technology-Considerations-Final-v2_508c.pdf"
+      }
+    ],
+    "attribution": "Considerations for ICS/OT Cybersecurity Monitoring Technologies, CISA",
+    "use": "Passive monitoring architecture, inventory, baseline, and detection",
+    "access_note": "Public guidance."
+  },
+  {
+    "id": "cisa_ics_ir",
+    "links": [
+      {
+        "title": "Recommended Practice: Developing an Industrial Control Systems Cybersecurity Incident Response Capability",
+        "url": "https://www.cisa.gov/sites/default/files/2023-01/final-RP_ics_cybersecurity_incident_response_100609.pdf"
+      }
+    ],
+    "attribution": "Recommended Practice: Developing an Industrial Control Systems Cybersecurity Incident Response Capability, CISA",
+    "use": "OT/ICS incident response planning and roles",
+    "access_note": "Public guidance; pair with current organizational procedures."
+  },
+  {
+    "id": "cisa_ics",
+    "links": [
+      {
+        "title": "CISA Recommended Cybersecurity Practices for ICS",
+        "url": "https://www.cisa.gov/ics/Recommended-Practices"
+      }
+    ],
+    "attribution": "CISA Recommended Cybersecurity Practices for ICS, CISA",
+    "use": "General ICS cybersecurity recommendations",
+    "access_note": "Public resource; review current linked publications."
+  }
+]

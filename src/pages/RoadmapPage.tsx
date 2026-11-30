@@ -10,6 +10,8 @@ import { getRoadmaps, createRoadmap, updateRoadmap, deleteRoadmap } from '../ser
 import { getPhasesByRoadmap, createPhase, updatePhase, deletePhase } from '../services/phases'
 import { getWeeksByPhase, createWeek, updateWeek, deleteWeek } from '../services/weeks'
 import { getLearningItemsByWeek, createLearningItem, updateLearningItem, deleteLearningItem } from '../services/learningItems'
+import { getCurriculumDefinitionKey, loadCurriculumLesson, loadCurriculumLessonsForMonth, type MatchedCurriculumLesson } from '../lib/curriculumContent'
+import { LearningLessonViewer } from '../components/learning/LearningLessonViewer'
 
 const STATUS_OPTIONS: { value: LearningStatus; label: string; color: string }[] = [
   { value: 'planned', label: 'Kế hoạch', color: 'bg-slate-700 text-slate-300' },
@@ -31,6 +33,59 @@ function LearningItemsSection({ weekId, userId }: { weekId: string; userId: stri
   const [editId, setEditId] = useState<string | null>(null)
   const [form, setForm] = useState({ title: '', content_markdown: '', estimated_minutes: 0, status: 'planned' as LearningStatus })
   const [submitting, setSubmitting] = useState(false)
+  const [openLessonItem, setOpenLessonItem] = useState<LearningItem | null>(null)
+  const [openLesson, setOpenLesson] = useState<MatchedCurriculumLesson | null>(null)
+  const [openLessonNavigation, setOpenLessonNavigation] = useState<MatchedCurriculumLesson[]>([])
+  const [lessonLoadingItemId, setLessonLoadingItemId] = useState<string | null>(null)
+  const [lessonError, setLessonError] = useState<{ itemId: string; message: string; retryable: boolean } | null>(null)
+
+  const handleOpenLesson = async (item: LearningItem) => {
+    setLessonError(null)
+    const definitionKey = getCurriculumDefinitionKey(item.title, item.estimated_minutes)
+    if (!definitionKey) {
+      setLessonError({
+        itemId: item.id,
+        message: 'No curriculum lesson matches this Learning Item. The current compatibility match requires a unique exact title and the same estimated duration. Check those fields if this is a curriculum item.',
+        retryable: false,
+      })
+      return
+    }
+
+    setLessonLoadingItemId(item.id)
+    try {
+      const definition = await loadCurriculumLesson(definitionKey)
+      if (!definition) {
+        throw new Error(`Curriculum definition ${definitionKey} was not found. Retry, and if the problem continues, check that the curriculum index matches the curriculum JSON.`)
+      }
+      if (definition.item.title !== item.title || definition.item.estimated_minutes !== item.estimated_minutes) {
+        throw new Error(`Curriculum definition ${definitionKey} does not match this Learning Item's title and estimated duration.`)
+      }
+      const monthLessons = definition.month.month_number === 1
+        ? await loadCurriculumLessonsForMonth(1)
+        : []
+      if (definition.month.month_number === 1 &&
+        (monthLessons.length !== 12 || !monthLessons.some((lesson) => lesson.key === definitionKey))) {
+        throw new Error('Month 01 lesson navigation is incomplete. Retry, and if the problem continues, check the curriculum data.')
+      }
+      setOpenLessonItem(item)
+      setOpenLesson(definition)
+      setOpenLessonNavigation(monthLessons)
+    } catch (error) {
+      setLessonError({
+        itemId: item.id,
+        message: error instanceof Error ? error.message : 'Unable to load this lesson.',
+        retryable: true,
+      })
+    } finally {
+      setLessonLoadingItemId(null)
+    }
+  }
+
+  const closeLesson = useCallback(() => {
+    setOpenLessonItem(null)
+    setOpenLesson(null)
+    setOpenLessonNavigation([])
+  }, [])
 
   const load = useCallback(async () => {
     try {
@@ -74,6 +129,9 @@ function LearningItemsSection({ weekId, userId }: { weekId: string; userId: stri
           <div key={item.id} className="flex items-center justify-between py-1.5 px-2 rounded hover:bg-slate-800/50 group text-xs">
             <div className="flex items-center space-x-2 min-w-0">
               <span className="text-slate-300 truncate">{item.title}</span>
+              <button type="button" onClick={() => void handleOpenLesson(item)} disabled={lessonLoadingItemId !== null} className="shrink-0 rounded px-2 py-1 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50">
+                {lessonLoadingItemId === item.id ? 'Loading lesson…' : 'Open lesson'}
+              </button>
               <StatusBadge status={item.status} />
               {item.estimated_minutes > 0 && <span className="text-slate-500 shrink-0">{item.estimated_minutes} phút</span>}
             </div>
@@ -91,6 +149,21 @@ function LearningItemsSection({ weekId, userId }: { weekId: string; userId: stri
           <Plus className="w-3 h-3 mr-1" />Thêm mục học tập
         </button>
       )}
+      {lessonLoadingItemId && !openLesson && <p role="status" className="mt-2 text-xs text-slate-400">Loading curriculum lesson…</p>}
+      {lessonError && (
+        <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs text-red-300">
+          <span>{lessonError.message}</span>
+          {lessonError.retryable && (
+            <button type="button" onClick={() => {
+              const item = items.find(candidate => candidate.id === lessonError.itemId)
+              if (item) void handleOpenLesson(item)
+            }} className="rounded px-2 py-1 font-medium text-red-200 underline hover:text-white">
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+      {openLessonItem && openLesson && <LearningLessonViewer learningItem={openLessonItem} lesson={openLesson} navigationLessons={openLessonNavigation} onClose={closeLesson} />}
     </div>
   )
 }
