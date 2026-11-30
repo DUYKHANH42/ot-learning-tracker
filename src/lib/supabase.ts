@@ -16,3 +16,15 @@ export const supabase = createClient(
   supabaseUrl || 'https://placeholder.supabase.co',
   supabaseAnonKey || 'placeholder'
 )
+
+export function getSupabaseProjectRef(): string | null {
+  try {
+    const hostname = new URL(supabaseUrl).hostname
+    const suffix = '.supabase.co'
+    if (!hostname.endsWith(suffix)) return null
+    const projectRef = hostname.slice(0, -suffix.length)
+    return projectRef && !projectRef.includes('.') ? projectRef : null
+  } catch {
+    return null
+  }
+}

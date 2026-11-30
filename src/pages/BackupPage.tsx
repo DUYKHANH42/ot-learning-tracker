@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react'
 import {
-  AlertTriangle, Archive, CheckCircle2, CircleAlert, Download, FileArchive,
+  AlertTriangle, Archive, ArrowRightLeft, CheckCircle2, CircleAlert, Download, FileArchive,
   HardDriveDownload, LoaderCircle, RotateCcw, ShieldCheck, Upload,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -11,6 +11,7 @@ import {
   formatBackupBytes,
   MAX_BACKUP_UNCOMPRESSED_BYTES,
   preflightRestore,
+  STAGING_PROJECT_REF,
   restoreBackup,
   validateBackupFile,
 } from '../services/backup'
@@ -23,6 +24,8 @@ import type {
   RestoreResult,
   ValidationResult,
 } from '../services/backup'
+import { previewStagingToProductionMigration } from '../services/stagingMigrationPreview'
+import type { StagingMigrationPreview } from '../services/stagingMigrationPreview'
 
 type Progress = BackupProgress | RestoreProgress
 const cardClass = 'rounded-xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6'
@@ -55,6 +58,7 @@ function ProgressMessage({ progress }: { progress: Progress | null }) {
 export const BackupPage: React.FC = () => {
   const { user, isConfigured } = useAuth()
   const fileInput = useRef<HTMLInputElement>(null)
+  const migrationFileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [error, setError] = useState('')
@@ -67,6 +71,9 @@ export const BackupPage: React.FC = () => {
   const [restoreConfirmed, setRestoreConfirmed] = useState(false)
   const [restoreResult, setRestoreResult] = useState<RestoreResult | null>(null)
   const [integrity, setIntegrity] = useState<OnlineIntegrityResult | null>(null)
+  const [migrationFileName, setMigrationFileName] = useState('')
+  const [migrationSourceConfirmed, setMigrationSourceConfirmed] = useState(false)
+  const [migrationPreview, setMigrationPreview] = useState<StagingMigrationPreview | null>(null)
 
   const resetMessages = () => { setError(''); setNotice(''); setSuccess(''); setRestoreResult(null) }
 
@@ -158,6 +165,26 @@ export const BackupPage: React.FC = () => {
     }
   }
 
+  const handleMigrationPreview = async () => {
+    const file = migrationFileInput.current?.files?.[0]
+    if (!file) return
+    setError('')
+    setNotice('')
+    setSuccess('')
+    setMigrationPreview(null)
+    setBusy(true)
+    setProgress({ stage: 'Preparing read-only Staging-to-Production preview' })
+    try {
+      const result = await previewStagingToProductionMigration(file, migrationSourceConfirmed, setProgress)
+      setMigrationPreview(result)
+    } catch (caught) {
+      setError(messageOf(caught))
+    } finally {
+      setBusy(false)
+      setProgress(null)
+    }
+  }
+
   const counts = validation?.manifest.tables
   const totalRecords = counts ? Object.values(counts).reduce((sum, item) => sum + item.count, 0) : 0
 
@@ -184,7 +211,7 @@ export const BackupPage: React.FC = () => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="max-w-2xl">
             <h2 id="backup-heading" className="flex items-center gap-2 text-lg font-semibold text-white"><Archive className="h-5 w-5 text-emerald-400" />Create a full backup</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-400">Includes all ten user-owned database tables and every file found in your private Evidence bucket. Files are downloaded through the authenticated Supabase client and checksummed before the ZIP is offered.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-400">Includes all 19 user-owned database tables and every file found in your private Evidence bucket. Files are downloaded through the authenticated Supabase client and checksummed before the ZIP is offered.</p>
           </div>
           <button className={buttonClass} onClick={handleCreateBackup} disabled={busy || !user || !isConfigured}>
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
@@ -248,6 +275,123 @@ export const BackupPage: React.FC = () => {
         </div>}
       </section>
 
+      <section className={cardClass} aria-labelledby="migration-preview-heading">
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-slate-800 p-2 text-violet-300"><ArrowRightLeft className="h-5 w-5" /></div>
+          <div>
+            <h2 id="migration-preview-heading" className="text-lg font-semibold text-white">Staging → Production migration preview</h2>
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">
+              Validate a Staging backup and inspect insert, skip, and conflict counts for the currently authenticated Production account.
+              This is preview-only: it performs authenticated reads and does not change database records or Storage files.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div>
+            <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800/60">
+              <Upload className="h-4 w-4" /> Select Staging backup ZIP
+              <input
+                ref={migrationFileInput}
+                type="file"
+                accept=".zip,application/zip"
+                className="sr-only"
+                disabled={busy || !user || !isConfigured}
+                onChange={(event) => {
+                  setMigrationFileName(event.target.files?.[0]?.name || '')
+                  setMigrationSourceConfirmed(false)
+                  setMigrationPreview(null)
+                }}
+              />
+            </label>
+            {migrationFileName && <span className="ml-3 inline-block max-w-full truncate align-middle text-sm text-slate-400">{migrationFileName}</span>}
+            <label className="mt-4 flex max-w-3xl items-start gap-3 rounded-lg border border-amber-900/60 bg-amber-950/20 p-3 text-sm text-amber-100">
+              <input
+                className="mt-0.5 accent-amber-500"
+                type="checkbox"
+                checked={migrationSourceConfirmed}
+                disabled={busy}
+                onChange={(event) => {
+                  setMigrationSourceConfirmed(event.target.checked)
+                  setMigrationPreview(null)
+                }}
+              />
+              <span>
+                I confirm this selected backup was exported from Staging project <code>{STAGING_PROJECT_REF}</code>.
+                Backup format v2 does not cryptographically attest its source project.
+              </span>
+            </label>
+          </div>
+          <button
+            className={buttonClass}
+            onClick={() => void handleMigrationPreview()}
+            disabled={busy || !user || !isConfigured || !migrationFileName || !migrationSourceConfirmed}
+          >
+            {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+            Run read-only preview
+          </button>
+        </div>
+
+        {migrationPreview && <div className="mt-5 space-y-4">
+          <div className={`flex items-center gap-2 rounded-lg border p-3 text-sm font-semibold ${migrationPreview.status === 'PASS' ? 'border-emerald-800/70 bg-emerald-950/30 text-emerald-200' : 'border-red-800/70 bg-red-950/30 text-red-200'}`}>
+            {migrationPreview.status === 'PASS' ? <CheckCircle2 className="h-4 w-4" /> : <CircleAlert className="h-4 w-4" />}
+            {migrationPreview.status} · Preview only; no database or Storage writes were performed.
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <PreviewValue label="Source project" value={migrationPreview.sourceProjectId} />
+            <PreviewValue label="Source owner" value={migrationPreview.sourceOwnerId || 'Unavailable'} />
+            <PreviewValue label="Target project" value={migrationPreview.targetProjectId || 'Not a Supabase project URL'} />
+            <PreviewValue label="Authenticated target user" value={migrationPreview.targetUserId || 'Unavailable'} />
+            <PreviewValue label="Backup ZIP SHA-256" value={migrationPreview.archiveSha256 || 'Unavailable'} />
+            <PreviewValue label="Generated ID mappings" value={migrationPreview.idMappingCount === null ? 'Unavailable' : String(migrationPreview.idMappingCount)} />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Summary label="Planned inserts" value={migrationPreview.plannedInserts ?? '—'} />
+            <Summary label="Identical skips" value={migrationPreview.plannedSkips ?? '—'} />
+            <Summary label="Evidence metadata" value={migrationPreview.evidenceMetadataCount ?? '—'} />
+            <Summary label="Archived evidence files" value={migrationPreview.evidenceFileCount ?? '—'} />
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-slate-800">
+            <table className="min-w-full divide-y divide-slate-800 text-left text-xs">
+              <thead className="bg-slate-950/70 text-slate-400">
+                <tr>
+                  <th className="px-3 py-2 font-medium">Table</th>
+                  <th className="px-3 py-2 text-right font-medium">Records</th>
+                  <th className="px-3 py-2 text-right font-medium">Inserts</th>
+                  <th className="px-3 py-2 text-right font-medium">Skips</th>
+                  <th className="px-3 py-2 text-right font-medium">Conflicts</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {migrationPreview.tableCounts.map((entry) => (
+                  <tr key={entry.table} className="text-slate-300">
+                    <td className="px-3 py-2 font-mono">{entry.table}</td>
+                    <td className="px-3 py-2 text-right">{entry.records}</td>
+                    <td className="px-3 py-2 text-right">{entry.inserts ?? '—'}</td>
+                    <td className="px-3 py-2 text-right">{entry.skips ?? '—'}</td>
+                    <td className="px-3 py-2 text-right">{entry.conflicts ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <FindingList title="Missing references" values={migrationPreview.missingReferences} />
+          <FindingList title="Validation errors" values={migrationPreview.validationErrors} />
+          <FindingList title="Conflicts" values={migrationPreview.conflicts} />
+          <FindingList title="Review notes" values={migrationPreview.warnings} />
+          <p className="text-xs leading-5 text-slate-500">
+            {migrationPreview.unlinkedEvidenceFileCount === null
+              ? 'Evidence file links could not be fully analyzed.'
+              : `${migrationPreview.unlinkedEvidenceFileCount} archived file(s) have no mapped Evidence record.`}
+            {' '}Files remain in the selected archive; this preview never uploads them. A separate, explicitly approved migration step would be required.
+          </p>
+        </div>}
+      </section>
+
       <section className={cardClass} aria-labelledby="integrity-heading">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -276,8 +420,12 @@ export const BackupPage: React.FC = () => {
   )
 }
 
-function Summary({ label, value }: { label: string; value: number }) {
+function Summary({ label, value }: { label: string; value: number | string }) {
   return <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-3"><div className="text-xs text-slate-500">{label}</div><div className="mt-1 text-xl font-semibold text-white">{value}</div></div>
+}
+
+function PreviewValue({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-3"><div className="text-xs text-slate-500">{label}</div><div className="mt-1 break-all font-mono text-xs text-slate-200">{value}</div></div>
 }
 
 function FindingList({ title, values }: { title: string; values: string[] }) {

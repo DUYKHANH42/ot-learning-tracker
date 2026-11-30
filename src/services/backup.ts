@@ -4,13 +4,15 @@ import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate'
 import packageJson from '../../package.json'
 
 export const BACKUP_FORMAT_VERSION = 2
+export const STAGING_PROJECT_REF = 'kocihpymaazddfvcvmwt'
+export const PRODUCTION_PROJECT_REF = 'jixgzxjmqianjvshwizk'
 export const MAX_BACKUP_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
 export const MAX_BACKUP_ARCHIVE_BYTES = 120 * 1024 * 1024
 const MAX_ARCHIVE_ENTRIES = 10000
 
 const PAGE_SIZE = 500
 const STORAGE_PAGE_SIZE = 100
-const TABLES = [
+export const BACKUP_TABLES = [
   'profiles',
   'roadmaps',
   'phases',
@@ -31,13 +33,15 @@ const TABLES = [
   'skill_assessments',
   'skill_assessment_evidence',
 ] as const
+const TABLES = BACKUP_TABLES
 
 const LEGACY_TABLES = [
   'profiles', 'roadmaps', 'phases', 'weeks', 'learning_items',
   'study_sessions', 'labs', 'reviews', 'skills', 'evidence',
 ] as const
 
-type TableName = (typeof TABLES)[number]
+export type BackupTableName = (typeof TABLES)[number]
+type TableName = BackupTableName
 type Row = Record<string, unknown>
 export type BackupData = Record<TableName, Row[]>
 
@@ -116,6 +120,14 @@ export interface ValidationResult {
   fileBytes: Map<string, Uint8Array>
   recordsBytes: Uint8Array
   warnings: string[]
+}
+
+export interface MigrationArchiveValidation extends ValidationResult {
+  archiveSha256: string
+}
+
+export function assertBackupDataValid(data: unknown, ownerId: string): asserts data is BackupData {
+  validateData(data, ownerId)
 }
 
 export interface RestorePreflight {
@@ -499,7 +511,7 @@ export async function createBackup(onProgress?: (progress: BackupProgress) => vo
   onProgress?.({ stage: 'Packaging and validating archive' })
   const archive = zipSync(zipFiles, { level: 1 })
   if (archive.byteLength > MAX_BACKUP_ARCHIVE_BYTES) fail('The completed archive exceeds the 120 MiB download limit. No archive was offered for download.')
-  const validation = validateArchiveBytes(archive, ownerId)
+  const validation = validateArchiveBytes(archive, { kind: 'same-account', ownerId })
   if (await sha256(validation.recordsBytes) !== manifest.recordsSha256) fail('Generated archive records checksum validation failed; no backup was offered for download.')
   for (const entry of manifest.files) {
     const bytes = validation.fileBytes.get(entry.storagePath)
@@ -516,7 +528,9 @@ function safeArchivePath(path: string): boolean {
   return parts.every((part) => part && part !== '.' && part !== '..')
 }
 
-function validateArchiveBytes(archive: Uint8Array, ownerId: string): ValidationResult {
+type ArchiveOwnerMode = { kind: 'same-account'; ownerId: string } | { kind: 'migration-source' }
+
+function validateArchiveBytes(archive: Uint8Array, ownerMode: ArchiveOwnerMode): ValidationResult {
   if (archive.byteLength > MAX_BACKUP_ARCHIVE_BYTES) fail('The selected archive exceeds the 120 MiB safety limit.')
   let total = 0
   const seenNames = new Set<string>()
@@ -544,10 +558,28 @@ function validateArchiveBytes(archive: Uint8Array, ownerId: string): ValidationR
   }
   if (!isPlainObject(parsedManifest) || parsedManifest.format !== 'ot-learning-tracker-backup' ||
     (parsedManifest.formatVersion !== 1 && parsedManifest.formatVersion !== BACKUP_FORMAT_VERSION)) fail('This backup format or version is not supported.')
-  if (parsedManifest.ownerId !== ownerId) fail('The backup belongs to a different account. Cross-account restore is not supported.')
+  const migrationSource = ownerMode.kind === 'migration-source'
+  if (migrationSource && parsedManifest.formatVersion !== BACKUP_FORMAT_VERSION) {
+    fail('Staging-to-Production preview requires backup format version 2 with all 19 tables.')
+  }
+  if (migrationSource && (typeof parsedManifest.ownerId !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parsedManifest.ownerId))) {
+    fail('The backup manifest does not contain a valid source owner ID.')
+  }
+  const ownerId = migrationSource ? String(parsedManifest.ownerId) : ownerMode.ownerId
+  if (!migrationSource && parsedManifest.ownerId !== ownerId) fail('The backup belongs to a different account. Cross-account restore is not supported.')
   if (parsedManifest.recordsPath !== 'database/records.json' || typeof parsedManifest.recordsSha256 !== 'string') fail('Archive manifest is invalid.')
   if (!Array.isArray(parsedManifest.files) || !isPlainObject(parsedManifest.tables) || typeof parsedManifest.totalUncompressedBytes !== 'number') fail('Archive manifest is missing required inventory data.')
   if (!Array.isArray(parsedManifest.warnings) || typeof parsedManifest.createdAt !== 'string' || typeof parsedManifest.applicationVersion !== 'string') fail('Archive manifest is missing required descriptive metadata.')
+  if (migrationSource && Object.keys(parsedManifest.tables).length !== TABLES.length) {
+    fail('The backup inventory must contain exactly the 19 supported tables.')
+  }
+  if (migrationSource) {
+    const sourceProjectRef = parsedManifest.sourceProjectRef ?? parsedManifest.sourceProjectId
+    if (sourceProjectRef !== undefined && sourceProjectRef !== STAGING_PROJECT_REF) {
+      fail('The archive identifies a different source project than the expected Staging project.')
+    }
+  }
 
   if (parsedManifest.formatVersion === 1) {
     validateLegacyRows(parsedData, ownerId)
@@ -609,7 +641,7 @@ export async function validateBackupFile(file: File, ownerId?: string, onProgres
   if (file.size > MAX_BACKUP_ARCHIVE_BYTES) fail('The selected archive exceeds the 120 MiB safety limit.')
   onProgress?.({ stage: 'Reading and validating archive' })
   const archive = new Uint8Array(await file.arrayBuffer())
-  const result = validateArchiveBytes(archive, verifiedOwner)
+  const result = validateArchiveBytes(archive, { kind: 'same-account', ownerId: verifiedOwner })
   if (await sha256(result.recordsBytes) !== result.manifest.recordsSha256) fail('Database records checksum does not match the manifest.')
   for (let index = 0; index < result.manifest.files.length; index += 1) {
     const entry = result.manifest.files[index]
@@ -618,6 +650,25 @@ export async function validateBackupFile(file: File, ownerId?: string, onProgres
     onProgress?.({ stage: 'Checking file checksums', current: index + 1, total: result.manifest.files.length })
   }
   return result
+}
+
+export async function validateStagingMigrationArchiveBytes(archive: Uint8Array, archiveSha256?: string): Promise<MigrationArchiveValidation> {
+  const validation = validateArchiveBytes(archive, { kind: 'migration-source' })
+  if (await sha256(validation.recordsBytes) !== validation.manifest.recordsSha256) {
+    fail('Database records checksum does not match the manifest.')
+  }
+  for (const entry of validation.manifest.files) {
+    const bytes = validation.fileBytes.get(entry.storagePath)
+    if (!bytes || await sha256(bytes) !== entry.sha256) fail(`Checksum mismatch for ${entry.archivePath}.`)
+  }
+  const extendedManifest = validation.manifest as BackupManifest & {
+    sourceProjectId?: unknown
+    sourceProjectRef?: unknown
+  }
+  if (extendedManifest.sourceProjectId === undefined && extendedManifest.sourceProjectRef === undefined) {
+    validation.warnings.push('Backup format v2 does not attest its source project; Staging origin depends on explicit user confirmation.')
+  }
+  return { ...validation, archiveSha256: archiveSha256 ?? await sha256(archive) }
 }
 
 async function fetchCurrentRows(table: TableName, ownerId: string, ids: string[]): Promise<Map<string, Row>> {
@@ -783,3 +834,4 @@ export function formatBackupBytes(bytes: number): string {
 }
 
 export function getBackupTableNames(): readonly TableName[] { return TABLES }
+export function getBackupTableManifest(data: BackupData): BackupManifest['tables'] { return tableManifest(data) }
