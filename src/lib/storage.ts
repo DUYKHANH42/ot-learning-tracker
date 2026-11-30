@@ -2,6 +2,19 @@ import { supabase } from './supabase'
 
 export const EVIDENCE_BUCKET = 'learning-evidence'
 export const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024 // 25 MB
+export const ALLOWED_EVIDENCE_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/svg+xml',
+  'application/pdf',
+  'text/plain',
+  'text/markdown',
+  'application/json',
+  'application/vnd.tcpdump.pcap',
+  'application/x-pcapng',
+  'application/octet-stream',
+] as const
 
 /**
  * Xây dựng đường dẫn lưu trữ chuẩn theo DATA_MODEL:
@@ -89,4 +102,14 @@ export async function deleteEvidenceFile(
   } catch (err) {
     return { error: err as Error }
   }
+}
+
+/** Download a private object through the authenticated Supabase Storage client. */
+export async function downloadEvidenceFile(storagePath: string): Promise<Blob> {
+  const { data, error } = await supabase.storage
+    .from(EVIDENCE_BUCKET)
+    .download(storagePath)
+
+  if (error) throw error
+  return data
 }

@@ -19,6 +19,7 @@ import {
   User as UserIcon
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
+import { ProfileSettingsProvider } from '../../contexts/ProfileSettingsContext'
 
 interface NavItem {
   to: string
@@ -187,7 +188,9 @@ export const AppLayout: React.FC = () => {
 
         {/* Page Content */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-slate-950">
-          <Outlet />
+          <ProfileSettingsProvider>
+            <Outlet />
+          </ProfileSettingsProvider>
         </main>
       </div>
     </div>

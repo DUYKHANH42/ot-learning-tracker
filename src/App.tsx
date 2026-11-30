@@ -15,14 +15,16 @@ import { ReportsPage } from './pages/ReportsPage'
 import { BackupPage } from './pages/BackupPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { LoginPage } from './pages/LoginPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 
 export const App: React.FC = () => {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Tuyến xác thực công khai */}
+          {/* Các tuyến xác thực công khai */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
 
           {/* Toàn bộ 11 module nghiệp vụ được bảo vệ bởi ProtectedRoute */}
           <Route element={<ProtectedRoute />}>

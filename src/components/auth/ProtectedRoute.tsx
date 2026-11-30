@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { Loader2 } from 'lucide-react'
 
 export const ProtectedRoute: React.FC = () => {
-  const { user, loading } = useAuth()
+  const { user, loading, isPasswordRecovery } = useAuth()
 
   if (loading) {
     return (
@@ -13,6 +13,11 @@ export const ProtectedRoute: React.FC = () => {
         <p className="text-sm font-mono">Đang kiểm tra phiên đăng nhập...</p>
       </div>
     )
+  }
+
+  // Nếu người dùng đang trong phiên khôi phục mật khẩu, bắt buộc chuyển đến trang đặt lại mật khẩu
+  if (isPasswordRecovery) {
+    return <Navigate to="/reset-password" replace />
   }
 
   if (!user) {
