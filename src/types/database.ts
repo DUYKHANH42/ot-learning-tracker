@@ -148,3 +148,111 @@ export interface Evidence {
   description: string | null;
   created_at: string;
 }
+
+export type LibraryDocumentType =
+  | 'theory'
+  | 'lab_guide'
+  | 'reference'
+  | 'diagram'
+  | 'notes'
+  | 'legacy_lesson';
+
+export type LibraryFileFormat =
+  | 'md'
+  | 'html'
+  | 'pdf'
+  | 'json'
+  | 'png'
+  | 'jpeg'
+  | 'webp'
+  | 'svg'
+  | 'txt';
+
+export interface LearningLibraryDocument {
+  id: string;
+  user_id: string;
+  phase_id: string | null;
+  week_id: string | null;
+  topic: string;
+  title: string;
+  description: string | null;
+  document_type: LibraryDocumentType;
+  file_format: LibraryFileFormat;
+  storage_path: string | null;
+  mime_type: string | null;
+  file_size: number | null;
+  content_text: string | null;
+  version: string;
+  is_legacy: boolean;
+  legacy_source_key: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type QuizDifficulty = 'Easy' | 'Medium' | 'Hard';
+export type QuizAnswerLetter = 'A' | 'B' | 'C' | 'D';
+export type QuizSourceFormat = 'manual' | 'json' | 'xlsx' | 'placeholder';
+
+export interface Quiz {
+  id: string;
+  user_id: string;
+  phase_id: string | null;
+  week_id: string | null;
+  title: string;
+  description: string | null;
+  topic: string;
+  question_count_target: number;
+  source_format: QuizSourceFormat;
+  has_source_questions: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  user_id: string;
+  quiz_id: string;
+  question_number: number;
+  question: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  topic: string;
+  difficulty: QuizDifficulty;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QuizQuestionResult {
+  question_id: string;
+  question_number: number;
+  question: string;
+  topic: string;
+  difficulty: QuizDifficulty;
+  selected_answer: QuizAnswerLetter | null;
+  correct_answer: QuizAnswerLetter;
+  is_correct: boolean;
+  explanation: string;
+}
+
+export interface QuizWeakTopicStat {
+  topic: string;
+  incorrect_count: number;
+  total_count: number;
+}
+
+export interface QuizAttempt {
+  id: string;
+  user_id: string;
+  quiz_id: string;
+  score: number;
+  total_questions: number;
+  correct_count: number;
+  started_at: string;
+  submitted_at: string;
+  answers: Record<string, QuizAnswerLetter>;
+  question_results: QuizQuestionResult[];
+  weak_topics: QuizWeakTopicStat[];
+  created_at: string;
+}

@@ -183,7 +183,7 @@ function ItemForm({ form, setForm, onSave, onCancel, submitting }: {
           {STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
         <div className="flex-1" />
-        <button onClick={onCancel} className="px-2 py-1 text-xs text-slate-400 hover:text-white"> </button>
+        <button onClick={onCancel} className="px-2 py-1 text-xs text-slate-400 hover:text-white">Hủy</button>
         <button onClick={onSave} disabled={submitting || !form.title.trim()} className="px-3 py-1 bg-emerald-600 text-white text-xs rounded hover:bg-emerald-500 disabled:opacity-50">
           {submitting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
         </button>

@@ -1,29 +1,38 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
-  AlertTriangle, Archive, ArrowRightLeft, CheckCircle2, CircleAlert, Download, FileArchive,
-  HardDriveDownload, LoaderCircle, RotateCcw, ShieldCheck, Upload,
+  AlertTriangle, Archive, ArrowRightLeft, BookMarked, CheckCircle2, CircleAlert, Download, FileArchive,
+  FileCode, FileJson, HardDriveDownload, LoaderCircle, RotateCcw, ShieldCheck, Upload,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import {
-  checkOnlineIntegrity,
-  createBackup,
   downloadBackup,
   formatBackupBytes,
-  MAX_BACKUP_UNCOMPRESSED_BYTES,
-  preflightRestore,
   STAGING_PROJECT_REF,
-  restoreBackup,
-  validateBackupFile,
 } from '../services/backup'
 import type {
   BackupProgress,
-  BackupResult,
-  OnlineIntegrityResult,
   RestorePreflight,
   RestoreProgress,
-  RestoreResult,
-  ValidationResult,
 } from '../services/backup'
+import {
+  checkFullOnlineIntegrity,
+  createFullSystemBackup,
+  exportDatabaseOnlyJson,
+  MAX_SYSTEM_UNCOMPRESSED_BYTES,
+  preflightSystemRestore,
+  restoreSystemBackup,
+  validateSystemBackupFile,
+  type SystemBackupManifest,
+  type SystemOnlineIntegrityResult,
+  type SystemRestoreResult,
+  type SystemValidationResult,
+} from '../services/systemBackup'
+import { getLibraryDocuments, loadLibraryDocumentContent } from '../services/learningLibrary'
+import { downloadLibraryFile } from '../lib/libraryStorage'
+import { exportDocumentAsStandaloneHtml } from '../lib/markdownRenderer'
+import { getEvidenceList } from '../services/evidence'
+import { downloadEvidenceFile } from '../lib/storage'
+import type { Evidence, LearningLibraryDocument } from '../types/database'
 import { previewStagingToProductionMigration } from '../services/stagingMigrationPreview'
 import type { StagingMigrationPreview } from '../services/stagingMigrationPreview'
 import { createPersistedMigrationPlan, loadMigrationExecutionManifest } from '../lib/stagingMigrationPlan'
@@ -79,13 +88,16 @@ export const BackupPage: React.FC = () => {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [success, setSuccess] = useState('')
-  const [backup, setBackup] = useState<BackupResult | null>(null)
-  const [validation, setValidation] = useState<ValidationResult | null>(null)
+  const [backup, setBackup] = useState<{ blob: Blob; manifest: SystemBackupManifest } | null>(null)
+  const [validation, setValidation] = useState<SystemValidationResult | null>(null)
   const [preflight, setPreflight] = useState<RestorePreflight | null>(null)
   const [selectedName, setSelectedName] = useState('')
   const [restoreConfirmed, setRestoreConfirmed] = useState(false)
-  const [restoreResult, setRestoreResult] = useState<RestoreResult | null>(null)
-  const [integrity, setIntegrity] = useState<OnlineIntegrityResult | null>(null)
+  const [restoreResult, setRestoreResult] = useState<SystemRestoreResult | null>(null)
+  const [integrity, setIntegrity] = useState<SystemOnlineIntegrityResult | null>(null)
+  const [libraryItems, setLibraryItems] = useState<LearningLibraryDocument[]>([])
+  const [evidenceItems, setEvidenceItems] = useState<Evidence[]>([])
+  const [inventoryLoading, setInventoryLoading] = useState(false)
   const [migrationFileName, setMigrationFileName] = useState('')
   const [migrationSourceConfirmed, setMigrationSourceConfirmed] = useState(false)
   const [migrationPreview, setMigrationPreview] = useState<StagingMigrationPreview | null>(null)
@@ -96,19 +108,107 @@ export const BackupPage: React.FC = () => {
 
   const resetMessages = () => { setError(''); setNotice(''); setSuccess(''); setRestoreResult(null) }
 
+  useEffect(() => {
+    if (!user || !isConfigured) return
+    let active = true
+    setInventoryLoading(true)
+    Promise.all([getLibraryDocuments(user.id), getEvidenceList(user.id)])
+      .then(([libs, evs]) => {
+        if (!active) return
+        setLibraryItems(libs)
+        setEvidenceItems(evs)
+      })
+      .catch(() => {
+        // Optional quick list; errors surfaced when clicking actions or check integrity
+      })
+      .finally(() => {
+        if (active) setInventoryLoading(false)
+      })
+    return () => { active = false }
+  }, [user, isConfigured])
+
+  const handleExportDatabaseJson = async () => {
+    resetMessages()
+    setBusy(true)
+    setProgress({ stage: 'Đang xuất dữ liệu CSDL ra JSON' })
+    try {
+      const res = await exportDatabaseOnlyJson(setProgress)
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+      downloadBackup(res.blob, `ot-learning-tracker-db-${stamp}.json`)
+      setSuccess(`Đã xuất JSON Database Export: ${res.recordCount} bản ghi (24 bảng). Lưu ý: đây là dữ liệu CSDL/metadata, không chứa tệp nhị phân trong Storage.`)
+    } catch (caught) {
+      setError(messageOf(caught))
+    } finally {
+      setBusy(false)
+      setProgress(null)
+    }
+  }
+
+  const handleDownloadLibraryOriginal = async (doc: LearningLibraryDocument) => {
+    resetMessages()
+    try {
+      if (doc.storage_path) {
+        const blob = await downloadLibraryFile(doc.storage_path)
+        const name = doc.storage_path.split('/').pop() || `${doc.title}.${doc.file_format}`
+        downloadBackup(blob, name)
+      } else {
+        const blob = new Blob([doc.content_text ?? ''], { type: doc.mime_type || 'text/markdown;charset=utf-8' })
+        downloadBackup(blob, `${doc.title.replace(/[^a-zA-Z0-9._-]/g, '_')}.${doc.file_format}`)
+      }
+      setSuccess(`Đã tải file gốc "${doc.title}".`)
+    } catch (caught) {
+      setError(messageOf(caught))
+    }
+  }
+
+  const handleExportLibraryHtml = async (doc: LearningLibraryDocument) => {
+    resetMessages()
+    try {
+      const { text } = await loadLibraryDocumentContent(doc)
+      const md = doc.file_format === 'md' || doc.file_format === 'txt'
+        ? (text ?? '')
+        : doc.file_format === 'json'
+          ? `\`\`\`json\n${text ?? ''}\n\`\`\``
+          : `${doc.description || doc.title}\n\n- Định dạng gốc: \`${doc.file_format}\`\n- Phiên bản: \`${doc.version}\``
+      const html = exportDocumentAsStandaloneHtml({
+        title: doc.title,
+        subtitle: doc.description ?? undefined,
+        topic: doc.topic,
+        version: doc.version,
+        isLegacy: doc.is_legacy,
+        markdown: md,
+      })
+      downloadBackup(new Blob([html], { type: 'text/html;charset=utf-8' }), `${doc.title.replace(/[^a-zA-Z0-9._-]/g, '_')}-v${doc.version}.html`)
+      setSuccess(`Đã xuất HTML độc lập cho "${doc.title}".`)
+    } catch (caught) {
+      setError(messageOf(caught))
+    }
+  }
+
+  const handleDownloadEvidenceOriginal = async (ev: Evidence) => {
+    resetMessages()
+    try {
+      const blob = await downloadEvidenceFile(ev.storage_path)
+      downloadBackup(blob, ev.file_name)
+      setSuccess(`Đã tải file bằng chứng "${ev.file_name}".`)
+    } catch (caught) {
+      setError(messageOf(caught))
+    }
+  }
+
   const handleCreateBackup = async () => {
     resetMessages()
     setBackup(null)
-    setProgress({ stage: 'Verifying signed-in account' })
+    setProgress({ stage: 'Đang xác thực tài khoản' })
     setBusy(true)
     try {
-      const result = await createBackup(setProgress)
+      const result = await createFullSystemBackup(setProgress)
       setBackup(result)
       const date = new Date(result.manifest.createdAt).toISOString().replace(/[:.]/g, '-')
-      downloadBackup(result.blob, `ot-learning-tracker-backup-${date}.zip`)
+      downloadBackup(result.blob, `ot-learning-tracker-full-backup-v3-${date}.zip`)
       const records = Object.values(result.manifest.tables).reduce((sum, table) => sum + table.count, 0)
-      setSuccess(`Backup created and downloaded: ${records} database records, ${result.manifest.files.length} private files, ${formatBackupBytes(result.manifest.totalUncompressedBytes)} uncompressed.`)
-      if (result.manifest.warnings.length) setNotice(`${result.manifest.warnings.length} unlinked Storage file(s) were included and are listed in the backup summary.`)
+      setSuccess(`Đã tạo & tải xuống Full Backup v3: ${records} bản ghi (24 bảng), ${result.manifest.files.length} tệp Storage (${formatBackupBytes(result.manifest.totalUncompressedBytes)}).`)
+      if (result.manifest.warnings.length) setNotice(`${result.manifest.warnings.length} cảnh báo tệp chưa liên kết DB được ghi trong manifest.`)
     } catch (caught) {
       setError(messageOf(caught))
     } finally {
@@ -125,18 +225,18 @@ export const BackupPage: React.FC = () => {
     setSelectedName(file?.name || '')
     if (!file) return
     if (!user?.id) {
-      setError('A signed-in account is required to validate a backup.')
+      setError('Cần đăng nhập để kiểm tra bản sao lưu.')
       return
     }
     setBusy(true)
-    setProgress({ stage: 'Verifying signed-in account' })
+    setProgress({ stage: 'Đang xác thực tài khoản' })
     try {
-      const result = await validateBackupFile(file, user.id, setProgress)
+      const result = await validateSystemBackupFile(file, user.id, setProgress)
       setValidation(result)
-      setProgress({ stage: 'Checking same-owner records and Storage conflicts' })
-      const check = await preflightRestore(result, user.id, setProgress)
+      setProgress({ stage: 'Đang kiểm tra xung đột dữ liệu & Storage' })
+      const check = await preflightSystemRestore(result, user.id, setProgress)
       setPreflight(check)
-      setSuccess('Archive integrity checks passed. Review the preview and conflicts before restoring.')
+      setSuccess('Kiểm tra toàn vẹn bản sao lưu (checksum, schema, chủ sở hữu) THÀNH CÔNG. Vui lòng xem báo cáo preflight trước khi xác nhận phục hồi.')
     } catch (caught) {
       setError(messageOf(caught))
       if (fileInput.current) fileInput.current.value = ''
@@ -150,11 +250,11 @@ export const BackupPage: React.FC = () => {
     if (!validation || !preflight || preflight.conflicts.length || !restoreConfirmed) return
     resetMessages()
     setBusy(true)
-    setProgress({ stage: 'Rechecking authenticated account before restore' })
+    setProgress({ stage: 'Đang kiểm tra lại tài khoản trước khi phục hồi' })
     try {
-      const result = await restoreBackup(validation, preflight, setProgress)
+      const result = await restoreSystemBackup(validation, preflight, setProgress)
       setRestoreResult(result)
-      setSuccess(`Restore completed: ${result.insertedRecords} records and ${result.uploadedFiles} files added. ${result.skippedRecords} existing records and ${result.skippedFiles} identical files were left unchanged.`)
+      setSuccess(`Phục hồi hoàn tất: đã thêm ${result.insertedRecords} bản ghi và ${result.uploadedFiles} file (Evidence: ${result.evidenceFilesUploaded}, Library: ${result.libraryFilesUploaded}). Bỏ qua ${result.skippedRecords} bản ghi và ${result.skippedFiles} file giống hệt đã có.`)
       setValidation(null)
       setPreflight(null)
       setRestoreConfirmed(false)
@@ -171,11 +271,11 @@ export const BackupPage: React.FC = () => {
     resetMessages()
     setIntegrity(null)
     setBusy(true)
-    setProgress({ stage: 'Verifying account data and private Storage' })
+    setProgress({ stage: 'Đang kiểm tra toàn vẹn CSDL, Learning Library và Evidence Storage' })
     try {
-      const result = await checkOnlineIntegrity(user?.id, setProgress)
+      const result = await checkFullOnlineIntegrity(user?.id, setProgress)
       setIntegrity(result)
-      setSuccess('Online integrity inspection completed. Checks compare rows, relationships, Storage paths, and recorded file sizes.')
+      setSuccess('Kiểm tra toàn vẹn trực tuyến hoàn tất (CSDL 24 bảng + Learning Library + Evidence Vault).')
     } catch (caught) {
       setError(messageOf(caught))
     } finally {
@@ -296,7 +396,9 @@ export const BackupPage: React.FC = () => {
     }
   }
 
-  const counts = validation?.manifest.tables
+  const activeManifest = validation ? (validation.kind === 'v3' ? validation.v3!.manifest : validation.legacy!.manifest) : null
+  const activeWarnings = validation ? (validation.kind === 'v3' ? validation.v3!.warnings : validation.legacy!.warnings) : []
+  const counts = activeManifest?.tables
   const totalRecords = counts ? Object.values(counts).reduce((sum, item) => sum + item.count, 0) : 0
 
   return (
@@ -318,27 +420,85 @@ export const BackupPage: React.FC = () => {
       {success && <div className="flex gap-3 rounded-lg border border-emerald-800/70 bg-emerald-950/30 p-4 text-sm text-emerald-200" role="status"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /><span>{success}</span></div>}
       {busy && <ProgressMessage progress={progress} />}
 
+      <section className={cardClass} aria-labelledby="backup-db-json-heading">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-2xl">
+            <h2 id="backup-db-json-heading" className="flex items-center gap-2 text-lg font-semibold text-white"><FileJson className="h-5 w-5 text-sky-400" />1. Database Backup / Export (JSON)</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-400">Xuất toàn bộ dữ liệu bảng CSDL và metadata (24 bảng: Roadmap, Journal, Labs, Reviews, Skills, Learning Library metadata, Quiz Bank, Quiz Attempts, Evidence metadata) dưới dạng JSON. Không chứa credentials/service keys và <strong>không phải bản sao đầy đủ của các tệp gốc trong Storage</strong>.</p>
+          </div>
+          <button className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-sky-700 bg-sky-950/40 px-4 py-2.5 text-sm font-semibold text-sky-200 transition hover:bg-sky-900/50 disabled:opacity-50" onClick={() => void handleExportDatabaseJson()} disabled={busy || !user || !isConfigured}>
+            {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            Xuất JSON Database
+          </button>
+        </div>
+      </section>
+
       <section className={cardClass} aria-labelledby="backup-heading">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="max-w-2xl">
-            <h2 id="backup-heading" className="flex items-center gap-2 text-lg font-semibold text-white"><Archive className="h-5 w-5 text-emerald-400" />Create a full backup</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-400">Includes all 19 user-owned database tables and every file found in your private Evidence bucket. Files are downloaded through the authenticated Supabase client and checksummed before the ZIP is offered.</p>
+            <h2 id="backup-heading" className="flex items-center gap-2 text-lg font-semibold text-white"><Archive className="h-5 w-5 text-emerald-400" />2. Full File &amp; Database Backup (ZIP v3)</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-400">Đóng gói đầy đủ 24 bảng dữ liệu (bao gồm Learning Library, Quiz Bank &amp; lịch sử làm bài, Evidence metadata) kèm toàn bộ tệp vật lý trong hai private bucket <code>learning-evidence</code> và <code>learning-library</code>, có kiểm tra SHA-256 trước khi tải xuống.</p>
           </div>
           <button className={buttonClass} onClick={handleCreateBackup} disabled={busy || !user || !isConfigured}>
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            Create and download
+            Tạo &amp; tải Full Backup ZIP
           </button>
         </div>
         <div className="mt-4 flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs leading-5 text-slate-400">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-          <span>Browser safety limit: {formatBackupBytes(MAX_BACKUP_UNCOMPRESSED_BYTES)} uncompressed and 120 MiB ZIP. The operation stops with an error if it cannot include and validate every record or file. Auth credentials are never exported.</span>
+          <span>Giới hạn an toàn trình duyệt: {formatBackupBytes(MAX_SYSTEM_UNCOMPRESSED_BYTES)} giải nén. Nếu thiếu bất kỳ file hoặc bản ghi nào, quá trình tạo backup sẽ dừng và báo lỗi (không bỏ qua âm thầm). Không bao giờ xuất credentials hay service keys.</span>
         </div>
         {backup && <div className="mt-4 rounded-lg border border-slate-800 p-4 text-sm text-slate-300">
-          <div className="font-medium text-white">Latest backup · {new Date(backup.manifest.createdAt).toLocaleString()}</div>
-          <p className="mt-1">{formatBackupBytes(backup.blob.size)} ZIP · {backup.manifest.files.length} files · {formatBackupBytes(backup.manifest.totalUncompressedBytes)} payload</p>
+          <div className="font-medium text-white">Bản sao lưu vừa tạo (Format v{backup.manifest.formatVersion}) · {new Date(backup.manifest.createdAt).toLocaleString()}</div>
+          <p className="mt-1">{formatBackupBytes(backup.blob.size)} ZIP · {backup.manifest.files.length} tệp Storage · {formatBackupBytes(backup.manifest.totalUncompressedBytes)} dữ liệu</p>
           {backup.manifest.warnings.length > 0 && <ul className="mt-2 list-inside list-disc text-amber-300">{backup.manifest.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
         </div>}
       </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className={cardClass} aria-labelledby="library-individual-heading">
+          <h2 id="library-individual-heading" className="flex items-center gap-2 text-base font-semibold text-white"><BookMarked className="h-5 w-5 text-emerald-400" />3. Learning Library — Tải file &amp; Export HTML</h2>
+          <p className="mt-1 text-xs text-slate-400">Bucket riêng <code>learning-library</code>. Tải tệp gốc hoặc xuất bản HTML độc lập (xem ngoại tuyến không cần đăng nhập).</p>
+          {inventoryLoading ? <p className="mt-3 text-xs text-slate-500">Đang tải danh sách…</p> : libraryItems.length === 0 ? (
+            <p className="mt-3 text-xs text-slate-500">Chưa có tài liệu nào trong Learning Library.</p>
+          ) : (
+            <ul className="mt-3 max-h-56 space-y-2 overflow-y-auto text-xs">
+              {libraryItems.map(doc => (
+                <li key={doc.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-slate-200">{doc.title}</div>
+                    <div className="text-[11px] text-slate-500">{doc.file_format.toUpperCase()} · v{doc.version}</div>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button type="button" onClick={() => void handleDownloadLibraryOriginal(doc)} className="inline-flex items-center rounded border border-slate-700 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-800"><Download className="mr-1 h-3 w-3" />Gốc</button>
+                    <button type="button" onClick={() => void handleExportLibraryHtml(doc)} className="inline-flex items-center rounded border border-emerald-700/60 px-2 py-1 text-[11px] text-emerald-300 hover:bg-emerald-950/50"><FileCode className="mr-1 h-3 w-3" />HTML</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className={cardClass} aria-labelledby="evidence-individual-heading">
+          <h2 id="evidence-individual-heading" className="flex items-center gap-2 text-base font-semibold text-white"><Archive className="h-5 w-5 text-amber-400" />4. Evidence Vault — Tải từng file bằng chứng</h2>
+          <p className="mt-1 text-xs text-slate-400">Bucket riêng <code>learning-evidence</code> (private). Chỉ tải từng file gốc đã gắn liên kết học tập.</p>
+          {inventoryLoading ? <p className="mt-3 text-xs text-slate-500">Đang tải danh sách…</p> : evidenceItems.length === 0 ? (
+            <p className="mt-3 text-xs text-slate-500">Chưa có tệp bằng chứng nào trong Evidence Vault.</p>
+          ) : (
+            <ul className="mt-3 max-h-56 space-y-2 overflow-y-auto text-xs">
+              {evidenceItems.map(ev => (
+                <li key={ev.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-slate-200">{ev.file_name}</div>
+                    <div className="text-[11px] text-slate-500">{ev.mime_type} · {formatBackupBytes(ev.file_size)}</div>
+                  </div>
+                  <button type="button" onClick={() => void handleDownloadEvidenceOriginal(ev)} className="inline-flex shrink-0 items-center rounded border border-slate-700 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-800"><Download className="mr-1 h-3 w-3" />Tải gốc</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
       <section className={cardClass} aria-labelledby="restore-heading">
         <div className="flex items-start gap-3">
@@ -357,21 +517,21 @@ export const BackupPage: React.FC = () => {
           {validation && <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Archive valid</span>}
         </div>
 
-        {validation && counts && preflight && <div className="mt-5 space-y-4">
+        {validation && activeManifest && counts && preflight && <div className="mt-5 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Summary label="Database records" value={totalRecords} />
-            <Summary label="Evidence files" value={validation.manifest.files.length} />
+            <Summary label="Storage files" value={activeManifest.files.length} />
             <Summary label="Records to insert" value={preflight.recordsToInsert} />
             <Summary label="Files to upload" value={preflight.filesToUpload} />
           </div>
           <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-4">
-            <h3 className="text-sm font-semibold text-white">Table and file inventory</h3>
+            <h3 className="text-sm font-semibold text-white">Table and file inventory (Format v{activeManifest.formatVersion})</h3>
             <div className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
               {Object.entries(counts).map(([table, value]) => <div key={table} className="flex justify-between gap-4 text-slate-400"><span>{table}</span><span className="font-mono text-slate-200">{value.count}</span></div>)}
             </div>
-            <p className="mt-3 text-xs text-slate-500">Created {new Date(validation.manifest.createdAt).toLocaleString()} · source version {validation.manifest.applicationVersion} · {formatBackupBytes(validation.manifest.totalUncompressedBytes)} uncompressed</p>
+            <p className="mt-3 text-xs text-slate-500">Created {new Date(activeManifest.createdAt).toLocaleString()} · source version {activeManifest.applicationVersion} · {formatBackupBytes(activeManifest.totalUncompressedBytes)} uncompressed</p>
           </div>
-          {validation.warnings.length > 0 && <div className="rounded-lg border border-amber-800/60 bg-amber-950/20 p-3 text-sm text-amber-200"><div className="flex items-center gap-2 font-medium"><AlertTriangle className="h-4 w-4" /> Archive warnings</div><ul className="mt-2 list-inside list-disc text-xs">{validation.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
+          {activeWarnings.length > 0 && <div className="rounded-lg border border-amber-800/60 bg-amber-950/20 p-3 text-sm text-amber-200"><div className="flex items-center gap-2 font-medium"><AlertTriangle className="h-4 w-4" /> Archive warnings</div><ul className="mt-2 list-inside list-disc text-xs">{activeWarnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
           {preflight.warnings.length > 0 && <div className="rounded-lg border border-amber-800/60 bg-amber-950/20 p-3 text-sm text-amber-200"><div className="flex items-center gap-2 font-medium"><AlertTriangle className="h-4 w-4" /> Restore notes</div><ul className="mt-2 list-inside list-disc text-xs">{preflight.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
           {preflight.alreadyPresent > 0 && <p className="text-xs text-slate-400">{preflight.alreadyPresent} identical record(s) and {preflight.filesAlreadyPresent} identical file(s) are already present and will be left unchanged.</p>}
           {preflight.conflicts.length > 0 && <div className="rounded-lg border border-red-800/70 bg-red-950/30 p-4 text-sm text-red-200"><div className="font-semibold">Restore blocked · {preflight.conflicts.length} conflict(s)</div><ul className="mt-2 max-h-40 list-inside list-disc overflow-auto text-xs">{preflight.conflicts.slice(0, 50).map((conflict) => <li key={conflict}>{conflict}</li>)}</ul>{preflight.conflicts.length > 50 && <p className="mt-2 text-xs">Only the first 50 conflicts are shown.</p>}<p className="mt-2 text-xs">Resolve conflicts in the application, then validate the archive again. Restore will not overwrite existing data.</p></div>}
@@ -611,17 +771,32 @@ export const BackupPage: React.FC = () => {
           </button>
         </div>
         {integrity && <div className="mt-4 rounded-lg border border-slate-800 bg-slate-950/40 p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">{integrity.missingFiles.length || integrity.unexpectedFiles.length || integrity.sizeMismatches.length || integrity.relationshipErrors.length ? <AlertTriangle className="h-4 w-4 text-amber-400" /> : <CheckCircle2 className="h-4 w-4 text-emerald-400" />}{integrity.missingFiles.length || integrity.unexpectedFiles.length || integrity.sizeMismatches.length || integrity.relationshipErrors.length ? 'Review integrity findings' : 'No integrity issues found'}</div>
-          <p className="mt-1 text-xs text-slate-400">{integrity.recordCount} records · {integrity.evidenceCount} evidence records</p>
-          <FindingList title="Missing files" values={integrity.missingFiles} />
-          <FindingList title="Unexpected Storage objects" values={integrity.unexpectedFiles} />
-          <FindingList title="File-size mismatches" values={integrity.sizeMismatches} />
+          <div className="flex items-center gap-2 text-sm font-semibold text-white">{integrity.missingFiles.length || integrity.unexpectedFiles.length || integrity.sizeMismatches.length || integrity.missingLibraryFiles.length || integrity.unexpectedLibraryFiles.length || integrity.librarySizeMismatches.length || integrity.relationshipErrors.length ? <AlertTriangle className="h-4 w-4 text-amber-400" /> : <CheckCircle2 className="h-4 w-4 text-emerald-400" />}{integrity.missingFiles.length || integrity.unexpectedFiles.length || integrity.sizeMismatches.length || integrity.missingLibraryFiles.length || integrity.unexpectedLibraryFiles.length || integrity.librarySizeMismatches.length || integrity.relationshipErrors.length ? 'Review integrity findings' : 'Không phát hiện lỗi toàn vẹn dữ liệu'}</div>
+          <p className="mt-1 text-xs text-slate-400">{integrity.recordCount} records (24 bảng) · {integrity.evidenceCount} evidence · {integrity.libraryDocumentCount} tài liệu Library · {integrity.quizCount} quizzes ({integrity.attemptCount} attempts)</p>
+          <FindingList title="Missing Evidence files" values={integrity.missingFiles} />
+          <FindingList title="Unexpected Evidence Storage objects" values={integrity.unexpectedFiles} />
+          <FindingList title="Evidence file-size mismatches" values={integrity.sizeMismatches} />
+          <FindingList title="Missing Library files" values={integrity.missingLibraryFiles} />
+          <FindingList title="Unexpected Library Storage objects" values={integrity.unexpectedLibraryFiles} />
+          <FindingList title="Library file-size mismatches" values={integrity.librarySizeMismatches} />
           <FindingList title="Relationship errors" values={integrity.relationshipErrors} />
-          <p className="mt-3 text-xs text-slate-500">Live Storage does not store a trusted SHA-256 baseline in this schema. Checksum mismatches are verified against a selected backup’s manifest.</p>
+          <p className="mt-3 text-xs text-slate-500">Live Storage không lưu SHA-256 gốc trong bảng; checksum được đối chiếu trực tiếp khi xác thực tệp backup ZIP.</p>
         </div>}
       </section>
 
-      {restoreResult && <div className="rounded-lg border border-slate-700 bg-slate-900/70 p-4 text-sm text-slate-300"><span className="font-semibold text-white">Restore result:</span> {restoreResult.insertedRecords} inserted records, {restoreResult.uploadedFiles} uploaded files, {restoreResult.skippedRecords} records skipped, {restoreResult.skippedFiles} files skipped.</div>}
+      {restoreResult && <div className="space-y-3 rounded-lg border border-slate-700 bg-slate-900/70 p-4 text-sm text-slate-300">
+        <div><span className="font-semibold text-white">Báo cáo kết quả Restore:</span> Đã chèn {restoreResult.insertedRecords} bản ghi, tải lên {restoreResult.uploadedFiles} file (Evidence: {restoreResult.evidenceFilesUploaded}, Library: {restoreResult.libraryFilesUploaded}); bỏ qua {restoreResult.skippedRecords} bản ghi và {restoreResult.skippedFiles} file đã tồn tại trùng khớp.</div>
+        {Object.keys(restoreResult.tableBreakdown).length > 0 && (
+          <div className="grid gap-x-6 gap-y-1 border-t border-slate-800 pt-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
+            {Object.entries(restoreResult.tableBreakdown).map(([table, stat]) => (
+              <div key={table} className="flex justify-between text-slate-400">
+                <span className="font-mono">{table}</span>
+                <span className="text-slate-200">+{stat.inserted} / bỏ qua {stat.skipped}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>}
       <div className="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-900/40 p-4 text-xs leading-5 text-slate-500"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" /><p>Database and Storage writes cannot share one transaction. If a restore fails partway through, already-added data is retained and reported; retrying the same archive skips identical records and files. The restore never deletes or overwrites data.</p></div>
     </div>
   )
